@@ -63,6 +63,8 @@
     status: "menu",
     endReason: "",
     unlockedLevel: 1,
+    clearedLevels: {},
+    bestScores: {},
     currentLevelIndex: 0,
     currentLevel: null,
     score: 0,
@@ -338,6 +340,84 @@
     renderOverlay();
   }
 
+  function getLevelStatus(levelId) {
+    if (game.clearedLevels && game.clearedLevels[levelId]) {
+      return "Cleared";
+    }
+    if (levelId <= (game.unlockedLevel || 1)) {
+      return "Available";
+    }
+    return "Locked";
+  }
+
+  function renderLevelSelectCard(card, title, desc, actions) {
+    card.classList.add("overlay-card--wide");
+    title.textContent = "Level Select";
+    desc.textContent = "Choose an unlocked stage to play.";
+
+    const grid = document.createElement("div");
+    grid.className = "level-grid";
+
+    const levels = getLevels();
+    levels.forEach(function (level, index) {
+      const status = getLevelStatus(level.id);
+      const isLocked = status === "Locked";
+
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "level-card";
+      item.disabled = isLocked;
+
+      const top = document.createElement("div");
+      top.className = "level-card-top";
+
+      const num = document.createElement("span");
+      num.className = "level-card-num";
+      num.textContent = "Level " + level.id;
+
+      const badge = document.createElement("span");
+      badge.className = "level-badge level-badge--" + status.toLowerCase();
+      badge.textContent = status;
+
+      top.appendChild(num);
+      top.appendChild(badge);
+
+      const name = document.createElement("div");
+      name.className = "level-card-name";
+      name.textContent = level.name;
+
+      const meta = document.createElement("div");
+      meta.className = "level-card-meta";
+      const timeText = level.timeLimit ? level.timeLimit + "s" : "No limit";
+      const best = game.bestScores && game.bestScores[level.id] ? " • Best " + game.bestScores[level.id] : "";
+      meta.textContent = "Goal: " + level.goal + " • " + timeText + best;
+
+      item.appendChild(top);
+      item.appendChild(name);
+      item.appendChild(meta);
+
+      if (!isLocked) {
+        item.addEventListener("click", function () {
+          startLevel(index);
+        });
+      }
+
+      grid.appendChild(item);
+    });
+
+    card.appendChild(title);
+    card.appendChild(desc);
+    card.appendChild(grid);
+
+    const backBtn = document.createElement("button");
+    backBtn.type = "button";
+    backBtn.className = "btn";
+    backBtn.textContent = "Back to Menu";
+    backBtn.addEventListener("click", showMenu);
+    actions.appendChild(backBtn);
+    card.appendChild(actions);
+  }
+
   function renderOverlay() {
     const overlay = document.getElementById("overlay-layer");
     if (!overlay) {
@@ -474,8 +554,13 @@
       menuBtn.textContent = "Main Menu";
       menuBtn.addEventListener("click", showMenu);
       actions.appendChild(menuBtn);
+    } else if (game.status === "level_select") {
+      renderLevelSelectCard(card, title, desc, actions);
+      overlay.innerHTML = "";
+      overlay.appendChild(card);
+      return;
     } else {
-      title.textContent = game.status === "level_select" ? "Level Select" : "How to Play";
+      title.textContent = "How to Play";
       desc.textContent = "Coming up next.";
 
       const backBtn = document.createElement("button");
@@ -499,6 +584,14 @@
       return;
     }
     const levels = getLevels();
+    const levelId = game.currentLevel ? game.currentLevel.id : game.currentLevelIndex + 1;
+    game.clearedLevels[levelId] = true;
+    if (!game.bestScores[levelId] || game.score > game.bestScores[levelId]) {
+      game.bestScores[levelId] = game.score;
+    }
+    if (levelId >= game.unlockedLevel && levelId < levels.length) {
+      game.unlockedLevel = levelId + 1;
+    }
     const isFinalLevel = levels.length > 0 && game.currentLevelIndex >= levels.length - 1;
     game.status = isFinalLevel ? "campaign_complete" : "won";
     game.endReason = "";
@@ -1030,6 +1123,7 @@
     showMenu,
     showLevelSelect,
     showHowToPlay,
+    getLevelStatus,
     updateTimer,
     winLevel,
     loseLevel,
