@@ -43,6 +43,37 @@
         ],
         46
       )
+    },
+    {
+      id: 2,
+      name: "Moving Walls",
+      goal: 10,
+      timeLimit: 65,
+      hint: "",
+      description: "Time shots through gaps around one sliding blocker.",
+      blockers: [
+        { x: 240, y: 295, width: 170, height: 18, minX: 165, maxX: 635, speed: 135 }
+      ],
+      spawns: makeSequence(
+        [
+          { delay: 0.7, lane: 1, color: "red" },
+          { delay: 2.0, lane: 3, color: "blue" },
+          { delay: 2.0, lane: 2, color: "yellow" },
+          { delay: 2.0, lane: 0, color: "red" },
+          { delay: 2.0, lane: 4, color: "blue" },
+          { delay: 2.0, lane: 1, color: "yellow" },
+          { delay: 1.9, lane: 3, color: "red" },
+          { delay: 1.9, lane: 2, color: "blue" },
+          { delay: 1.9, lane: 0, color: "yellow" },
+          { delay: 1.9, lane: 4, color: "red" },
+          { delay: 1.9, lane: 2, color: "blue" },
+          { delay: 1.9, lane: 1, color: "yellow" },
+          { delay: 1.9, lane: 3, color: "red" },
+          { delay: 1.9, lane: 0, color: "blue" },
+          { delay: 1.9, lane: 4, color: "yellow" }
+        ],
+        52
+      )
     }
   ];
 
