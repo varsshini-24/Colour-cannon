@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Color Cannon</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <h1 class="game-title">Color Cannon</h1>
+      <div id="hud" class="hud" aria-label="Game status">
+        <span class="hud-item" id="hud-level">Level: --</span>
+        <span class="hud-item" id="hud-score">Score: 0</span>
+        <span class="hud-item" id="hud-lives">Lives: 3</span>
+        <span class="hud-item" id="hud-cleared">Cleared: 0 / 0</span>
+        <span class="hud-item" id="hud-timer">Time: --</span>
+        <span class="hud-item" id="hud-paint">Paint: Red Circle</span>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <div class="canvas-frame">
+        <canvas
+          id="game-canvas"
+          width="800"
+          height="560"
+          aria-label="Color Cannon playfield"
+        ></canvas>
+        <div id="overlay-layer" class="overlay-layer" hidden></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/levels.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
