@@ -225,6 +225,44 @@
         ],
         58
       )
+    },
+    {
+      id: 6,
+      name: "Gate Timing",
+      goal: 16,
+      timeLimit: 80,
+      hint: "",
+      description: "Thread shots through open windows between two sliding blockers.",
+      blockers: [
+        { x: 190, y: 255, width: 145, height: 16, minX: 155, maxX: 645, speed: 130 },
+        { x: 610, y: 335, width: 145, height: 16, minX: 155, maxX: 645, speed: -130 }
+      ],
+      spawns: makeSequence(
+        [
+          { delay: 0.6, lane: 2, color: "red" },
+          { delay: 1.8, lane: 0, color: "blue" },
+          { delay: 1.8, lane: 4, color: "yellow" },
+          { delay: 1.8, lane: 1, color: "red" },
+          { delay: 1.8, lane: 3, color: "blue" },
+          { delay: 1.8, lane: 2, color: "yellow" },
+          { delay: 1.75, lane: 4, color: "red" },
+          { delay: 1.75, lane: 0, color: "yellow" },
+          { delay: 1.75, lane: 3, color: "blue" },
+          { delay: 1.75, lane: 1, color: "red" },
+          { delay: 1.75, lane: 2, color: "blue" },
+          { delay: 1.75, lane: 0, color: "red" },
+          { delay: 1.75, lane: 4, color: "yellow" },
+          { delay: 1.75, lane: 1, color: "blue" },
+          { delay: 1.75, lane: 3, color: "yellow" },
+          { delay: 1.75, lane: 2, color: "red" },
+          { delay: 1.75, lane: 0, color: "blue" },
+          { delay: 1.75, lane: 4, color: "red" },
+          { delay: 1.75, lane: 3, color: "yellow" },
+          { delay: 1.75, lane: 1, color: "blue" },
+          { delay: 1.75, lane: 2, color: "yellow" }
+        ],
+        58
+      )
     }
   ];
 
