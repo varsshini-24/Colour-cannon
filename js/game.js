@@ -305,6 +305,19 @@
       btnPause.hidden = !inGame;
       btnPause.textContent = game.status === "paused" ? "Resume" : "Pause";
     }
+
+    const touchPause = document.getElementById("touch-pause");
+    if (touchPause) {
+      touchPause.textContent = game.status === "paused" ? "Resume" : "Pause";
+      touchPause.disabled = game.status !== "playing" && game.status !== "paused";
+    }
+
+    const touchPaints = document.querySelectorAll(".touch-paint");
+    touchPaints.forEach(function (btn) {
+      const active = btn.dataset.paint === game.selectedPaint;
+      btn.classList.toggle("touch-paint--active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    });
   }
 
   function selectPaint(paintKey) {
@@ -1414,6 +1427,94 @@
     game.rafId = global.requestAnimationFrame(frame);
   }
 
+  function bindHoldButton(element, onStart, onEnd) {
+    if (!element) {
+      return;
+    }
+    const start = function (event) {
+      event.preventDefault();
+      element.classList.add("is-pressed");
+      onStart();
+    };
+    const stop = function (event) {
+      if (event) {
+        event.preventDefault();
+      }
+      element.classList.remove("is-pressed");
+      onEnd();
+    };
+
+    element.addEventListener("pointerdown", start);
+    element.addEventListener("pointerup", stop);
+    element.addEventListener("pointercancel", stop);
+    element.addEventListener("pointerleave", stop);
+  }
+
+  function setupTouchControls() {
+    global.addEventListener(
+      "pointerdown",
+      function (event) {
+        if (event.pointerType === "touch") {
+          document.body.classList.add("touch-enabled");
+        }
+      },
+      { passive: true }
+    );
+
+    const leftBtn = document.getElementById("touch-left");
+    const rightBtn = document.getElementById("touch-right");
+    const fireBtn = document.getElementById("touch-fire");
+    const pauseBtn = document.getElementById("touch-pause");
+
+    bindHoldButton(
+      leftBtn,
+      function () {
+        if (game.status === "playing") {
+          game.input.left = true;
+        }
+      },
+      function () {
+        game.input.left = false;
+      }
+    );
+
+    bindHoldButton(
+      rightBtn,
+      function () {
+        if (game.status === "playing") {
+          game.input.right = true;
+        }
+      },
+      function () {
+        game.input.right = false;
+      }
+    );
+
+    bindHoldButton(
+      fireBtn,
+      function () {
+        if (game.status === "playing") {
+          game.input.fire = true;
+          fireProjectile();
+        }
+      },
+      function () {
+        game.input.fire = false;
+      }
+    );
+
+    if (pauseBtn) {
+      pauseBtn.addEventListener("click", togglePause);
+    }
+
+    const paintBtns = document.querySelectorAll(".touch-paint");
+    paintBtns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        selectPaint(btn.dataset.paint);
+      });
+    });
+  }
+
   function init() {
     const canvas = document.getElementById("game-canvas");
     if (!canvas) {
@@ -1443,6 +1544,7 @@
       btnPause.addEventListener("click", togglePause);
     }
 
+    setupTouchControls();
     loadProgress();
     showMenu();
     render();

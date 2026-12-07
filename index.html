@@ -39,6 +39,33 @@
         ></canvas>
         <div id="overlay-layer" class="overlay-layer" hidden></div>
       </div>
+
+      <section class="touch-controls" id="touch-controls" aria-label="Touch controls">
+        <div class="touch-group touch-move">
+          <button type="button" class="touch-btn touch-btn--move" id="touch-left" aria-label="Move left">◀</button>
+          <button type="button" class="touch-btn touch-btn--move" id="touch-right" aria-label="Move right">▶</button>
+        </div>
+
+        <div class="touch-group touch-paints" role="group" aria-label="Select paint color">
+          <button type="button" class="touch-btn touch-paint touch-paint--active" data-paint="red" aria-label="Red Circle" aria-pressed="true">
+            <span class="shape-icon shape-icon--circle" aria-hidden="true"></span>
+            <span class="touch-paint-label">1</span>
+          </button>
+          <button type="button" class="touch-btn touch-paint" data-paint="blue" aria-label="Blue Square" aria-pressed="false">
+            <span class="shape-icon shape-icon--square" aria-hidden="true"></span>
+            <span class="touch-paint-label">2</span>
+          </button>
+          <button type="button" class="touch-btn touch-paint" data-paint="yellow" aria-label="Yellow Triangle" aria-pressed="false">
+            <span class="shape-icon shape-icon--triangle" aria-hidden="true"></span>
+            <span class="touch-paint-label">3</span>
+          </button>
+        </div>
+
+        <div class="touch-group touch-actions">
+          <button type="button" class="touch-btn touch-btn--fire" id="touch-fire" aria-label="Fire cannon">Fire</button>
+          <button type="button" class="touch-btn touch-btn--pause" id="touch-pause" aria-label="Pause or resume">Pause</button>
+        </div>
+      </section>
     </main>
   </div>
 

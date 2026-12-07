@@ -351,6 +351,85 @@ body {
   color: #93c5fd;
 }
 
+.touch-controls {
+  display: none;
+  width: 100%;
+  max-width: 800px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 10px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.touch-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.touch-btn {
+  appearance: none;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  min-width: 46px;
+  min-height: 46px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  touch-action: none;
+}
+
+.touch-btn:active,
+.touch-btn.is-pressed {
+  background: #22355c;
+  border-color: #60a5fa;
+  transform: scale(0.97);
+}
+
+.touch-paint--active {
+  border-width: 2px;
+  border-color: #f8fafc;
+  background: #1e2f52;
+}
+
+.touch-paint-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.touch-btn--fire {
+  background: #2563eb;
+  border-color: #60a5fa;
+  color: #ffffff;
+  min-width: 68px;
+}
+
+@media (hover: none) and (pointer: coarse), (max-width: 760px) {
+  .touch-controls {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+body.touch-enabled .touch-controls {
+  display: flex;
+  flex-wrap: wrap;
+}
+
 @media (max-width: 680px) {
   .app-shell {
     padding: 8px;
