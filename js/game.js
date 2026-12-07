@@ -50,6 +50,7 @@
   const PAINT_ORDER = ["red", "blue", "yellow"];
   const FIRE_COOLDOWN_SECONDS = 0.24;
   const PROJECTILE_SPEED = 640;
+  const TARGET_RADIUS = 22;
 
   const game = {
     canvas: null,
@@ -60,6 +61,9 @@
     selectedPaint: "red",
     fireCooldown: 0,
     projectiles: [],
+    targets: [],
+    spawnTimer: 0.4,
+    nextDemoIndex: 0,
     cannon: {
       x: 400,
       y: PLAYFIELD.cannonY,
@@ -316,10 +320,66 @@
     }
   }
 
+  function spawnTarget(laneIndex, colorKey, speed, yOffset) {
+    const safeLane = Math.max(0, Math.min(PLAYFIELD.lanes.length - 1, laneIndex));
+    const paintKey = PAINTS[colorKey] ? colorKey : "red";
+    game.targets.push({
+      x: PLAYFIELD.lanes[safeLane],
+      y: -TARGET_RADIUS - (yOffset || 0),
+      lane: safeLane,
+      radius: TARGET_RADIUS,
+      speed: speed || 65,
+      color: paintKey
+    });
+  }
+
+  function updateTargetSpawning(dt) {
+    game.spawnTimer -= dt;
+    if (game.spawnTimer <= 0) {
+      const lane = (game.nextDemoIndex * 2) % PLAYFIELD.lanes.length;
+      const color = PAINT_ORDER[game.nextDemoIndex % PAINT_ORDER.length];
+      spawnTarget(lane, color, 68, 0);
+      game.nextDemoIndex += 1;
+      game.spawnTimer = 1.9;
+    }
+  }
+
+  function updateTargets(dt) {
+    updateTargetSpawning(dt);
+    for (let i = game.targets.length - 1; i >= 0; i -= 1) {
+      const target = game.targets[i];
+      target.y += target.speed * dt;
+      if (target.y - target.radius > PLAYFIELD.height) {
+        game.targets.splice(i, 1);
+      }
+    }
+  }
+
+  function drawTargets(ctx) {
+    for (const target of game.targets) {
+      const paint = PAINTS[target.color] || PAINTS.red;
+
+      ctx.save();
+      ctx.fillStyle = "#16223b";
+      ctx.strokeStyle = paint.fill;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(target.x, target.y, target.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      drawPaintShape(ctx, target.color, target.x, target.y, target.radius * 0.56, {
+        lineWidth: 1.8
+      });
+    }
+  }
+
   function update(dt) {
     game.elapsed += dt;
     updateCannon(dt);
     updateProjectiles(dt);
+    updateTargets(dt);
   }
 
   function render() {
@@ -327,6 +387,7 @@
       return;
     }
     drawPlayfield(game.ctx);
+    drawTargets(game.ctx);
     drawProjectiles(game.ctx);
     drawCannon(game.ctx);
   }
@@ -376,6 +437,7 @@
     game,
     selectPaint,
     fireProjectile,
+    spawnTarget,
     drawPaintShape
   };
 })(window);
