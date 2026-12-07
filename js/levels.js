@@ -191,7 +191,7 @@
           },
           {
             cue: "Wave incoming",
-            breather: 3.2,
+            breather: 2.8,
             targets: [
               { lane: 4, color: "yellow" },
               { delay: 1.25, lane: 2, color: "blue" },
@@ -202,7 +202,7 @@
           },
           {
             cue: "Wave incoming",
-            breather: 3.2,
+            breather: 2.8,
             targets: [
               { lane: 0, color: "red" },
               { delay: 1.2, lane: 1, color: "yellow" },
@@ -213,7 +213,7 @@
           },
           {
             cue: "Wave incoming",
-            breather: 3.0,
+            breather: 2.7,
             targets: [
               { lane: 2, color: "blue" },
               { delay: 1.2, lane: 0, color: "yellow" },
@@ -322,7 +322,7 @@
             ]
           }
         ],
-        64
+        68
       )
     },
     {
@@ -378,7 +378,7 @@
           {
             cue: "Final wave incoming",
             breather: 2.5,
-            speed: 68,
+            speed: 72,
             targets: [
               { lane: 0, color: "red" },
               { delay: 0.9, lane: 4, color: "blue" },
