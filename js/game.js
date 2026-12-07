@@ -60,6 +60,8 @@
     lastTimestamp: 0,
     rafId: null,
     elapsed: 0,
+    status: "playing",
+    endReason: "",
     score: 0,
     lives: STARTING_LIVES,
     cleared: 0,
@@ -263,8 +265,106 @@
     }
   }
 
+  function renderOverlay() {
+    const overlay = document.getElementById("overlay-layer");
+    if (!overlay) {
+      return;
+    }
+
+    if (game.status === "playing") {
+      overlay.hidden = true;
+      overlay.innerHTML = "";
+      return;
+    }
+
+    overlay.hidden = false;
+    const card = document.createElement("div");
+    card.className = "overlay-card";
+
+    const title = document.createElement("h2");
+    const desc = document.createElement("p");
+    const actions = document.createElement("div");
+    actions.className = "overlay-actions";
+
+    if (game.status === "won") {
+      title.textContent = "Level Cleared!";
+      desc.textContent =
+        "Score: " + game.score + " • Targets cleared: " + game.cleared + " / " + game.goal;
+
+      const replayBtn = document.createElement("button");
+      replayBtn.type = "button";
+      replayBtn.className = "btn btn-primary";
+      replayBtn.textContent = "Play Again";
+      replayBtn.addEventListener("click", restartLevel);
+      actions.appendChild(replayBtn);
+    } else if (game.status === "lost") {
+      title.textContent = "Try Again";
+      desc.textContent =
+        (game.endReason || "Out of lives!") + " Score: " + game.score;
+
+      const retryBtn = document.createElement("button");
+      retryBtn.type = "button";
+      retryBtn.className = "btn btn-primary";
+      retryBtn.textContent = "Retry";
+      retryBtn.addEventListener("click", restartLevel);
+      actions.appendChild(retryBtn);
+    }
+
+    card.appendChild(title);
+    card.appendChild(desc);
+    card.appendChild(actions);
+
+    overlay.innerHTML = "";
+    overlay.appendChild(card);
+  }
+
+  function winLevel() {
+    if (game.status !== "playing") {
+      return;
+    }
+    game.status = "won";
+    game.endReason = "";
+    game.input.left = false;
+    game.input.right = false;
+    game.input.fire = false;
+    renderOverlay();
+  }
+
+  function loseLevel(reason) {
+    if (game.status !== "playing") {
+      return;
+    }
+    game.status = "lost";
+    game.endReason = reason || "Out of lives!";
+    game.input.left = false;
+    game.input.right = false;
+    game.input.fire = false;
+    renderOverlay();
+  }
+
+  function restartLevel() {
+    game.status = "playing";
+    game.endReason = "";
+    game.score = 0;
+    game.lives = STARTING_LIVES;
+    game.cleared = 0;
+    game.fireCooldown = 0;
+    game.projectiles = [];
+    game.targets = [];
+    game.cues = [];
+    game.spawnTimer = 0.4;
+    game.nextDemoIndex = 0;
+    game.cannon.x = PLAYFIELD.width / 2;
+    game.input.left = false;
+    game.input.right = false;
+    game.input.fire = false;
+    selectPaint("red");
+    updateHud();
+    renderOverlay();
+  }
+
   function fireProjectile() {
-    if (game.fireCooldown > 0) {
+    if (game.status !== "playing" || game.fireCooldown > 0) {
       return false;
     }
     game.projectiles.push({
@@ -310,6 +410,9 @@
   }
 
   function handleKeyDown(event) {
+    if (game.status !== "playing") {
+      return;
+    }
     if (event.code === "ArrowLeft" || event.code === "KeyA") {
       game.input.left = true;
       event.preventDefault();
@@ -373,6 +476,10 @@
         game.lives = Math.max(0, game.lives - 1);
         addCue(target.x, PLAYFIELD.dangerLineY - 12, "-1 Life", "#f87171");
         updateHud();
+        if (game.lives <= 0) {
+          loseLevel("A target crossed the danger line!");
+          return;
+        }
       }
     }
   }
@@ -458,6 +565,10 @@
             const paint = PAINTS[target.color] || PAINTS.red;
             addCue(target.x, target.y - 6, "+100", paint.fill);
             updateHud();
+            if (game.cleared >= game.goal) {
+              winLevel();
+              return;
+            }
           } else {
             addCue(proj.x, proj.y - 8, "Wrong color!", "#fca5a5");
           }
@@ -472,6 +583,9 @@
   }
 
   function update(dt) {
+    if (game.status !== "playing") {
+      return;
+    }
     game.elapsed += dt;
     updateCannon(dt);
     updateProjectiles(dt);
@@ -522,8 +636,7 @@
     global.addEventListener("keydown", handleKeyDown);
     global.addEventListener("keyup", handleKeyUp);
 
-    selectPaint("red");
-    updateHud();
+    restartLevel();
     render();
     game.rafId = global.requestAnimationFrame(frame);
   }
@@ -539,6 +652,9 @@
     fireProjectile,
     spawnTarget,
     resolveProjectileTargetCollisions,
+    restartLevel,
+    winLevel,
+    loseLevel,
     drawPaintShape
   };
 })(window);
