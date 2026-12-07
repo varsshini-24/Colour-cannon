@@ -430,6 +430,36 @@ body.touch-enabled .touch-controls {
   flex-wrap: wrap;
 }
 
+.btn:focus-visible,
+.level-card:focus-visible,
+.touch-btn:focus-visible {
+  outline: 3px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+#game-canvas:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .level-card,
+  .touch-btn {
+    transition: none;
+  }
+
+  .btn:active,
+  .level-card:hover:not(:disabled),
+  .touch-btn:active,
+  .touch-btn.is-pressed {
+    transform: none;
+  }
+
+  .overlay-layer {
+    backdrop-filter: none;
+  }
+}
+
 @media (max-width: 680px) {
   .app-shell {
     padding: 8px;

@@ -185,6 +185,31 @@
     ctx.restore();
   }
 
+  function prefersReducedMotion() {
+    return Boolean(
+      global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  }
+
+  function focusPlayfield() {
+    if (game.canvas && typeof game.canvas.focus === "function") {
+      game.canvas.focus({ preventScroll: true });
+    }
+  }
+
+  function focusOverlayPrimary() {
+    const overlay = document.getElementById("overlay-layer");
+    if (!overlay || overlay.hidden) {
+      return;
+    }
+    const target =
+      overlay.querySelector(".btn-primary") ||
+      overlay.querySelector("button:not(:disabled)");
+    if (target && typeof target.focus === "function") {
+      target.focus({ preventScroll: true });
+    }
+  }
+
   function getLevels() {
     if (global.ColorCannonLevels && Array.isArray(global.ColorCannonLevels.LEVELS)) {
       return global.ColorCannonLevels.LEVELS;
@@ -546,6 +571,7 @@
     clearInputs();
     updateHud();
     renderOverlay();
+    focusPlayfield();
   }
 
   function togglePause() {
@@ -763,6 +789,7 @@
       card.appendChild(actions);
       overlay.innerHTML = "";
       overlay.appendChild(card);
+      focusOverlayPrimary();
       return;
     }
 
@@ -811,6 +838,7 @@
 
       overlay.innerHTML = "";
       overlay.appendChild(card);
+      focusOverlayPrimary();
       return;
     }
 
@@ -887,11 +915,13 @@
       renderLevelSelectCard(card, title, desc, actions);
       overlay.innerHTML = "";
       overlay.appendChild(card);
+      focusOverlayPrimary();
       return;
     } else if (game.status === "how_to_play") {
       renderHowToPlayCard(card, title, desc, actions);
       overlay.innerHTML = "";
       overlay.appendChild(card);
+      focusOverlayPrimary();
       return;
     }
 
@@ -901,6 +931,7 @@
 
     overlay.innerHTML = "";
     overlay.appendChild(card);
+    focusOverlayPrimary();
   }
 
   function winLevel() {
@@ -992,6 +1023,7 @@
     selectPaint("red");
     updateHud();
     renderOverlay();
+    focusPlayfield();
   }
 
   function restartLevel() {
@@ -1218,7 +1250,7 @@
         game.targets.splice(i, 1);
         game.lives = Math.max(0, game.lives - 1);
         game.dangerFlash = 0.45;
-        game.shakeTimer = 0.22;
+        game.shakeTimer = prefersReducedMotion() ? 0 : 0.22;
         playSound("life_lost");
         spawnParticles(target.x, PLAYFIELD.dangerLineY, "#ef4444", 10);
         addCue(target.x, PLAYFIELD.dangerLineY - 12, "-1 Life", "#f87171");
@@ -1255,6 +1287,9 @@
   }
 
   function spawnParticles(x, y, color, count) {
+    if (prefersReducedMotion()) {
+      return;
+    }
     const total = count || 8;
     for (let i = 0; i < total; i += 1) {
       const angle = (Math.PI * 2 * i) / total + (i % 2 ? 0.2 : -0.2);
@@ -1314,10 +1349,11 @@
   }
 
   function updateCues(dt) {
+    const floatSpeed = prefersReducedMotion() ? 0 : 28;
     for (let i = game.cues.length - 1; i >= 0; i -= 1) {
       const cue = game.cues[i];
       cue.life -= dt;
-      cue.y -= 28 * dt;
+      cue.y -= floatSpeed * dt;
       if (cue.life <= 0) {
         game.cues.splice(i, 1);
       }
@@ -1677,6 +1713,7 @@
     togglePause,
     toggleMute,
     playSound,
+    prefersReducedMotion,
     clearInputs,
     showMenu,
     showLevelSelect,
