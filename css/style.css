@@ -68,6 +68,12 @@ body {
   color: var(--text-main);
 }
 
+.hud-item--danger {
+  border-color: var(--accent-red);
+  color: #fecaca;
+  background: rgba(127, 29, 29, 0.5);
+}
+
 .stage-wrap {
   display: flex;
   flex-direction: column;

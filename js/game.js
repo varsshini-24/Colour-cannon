@@ -68,6 +68,7 @@
     lives: STARTING_LIVES,
     cleared: 0,
     goal: 8,
+    timeRemaining: null,
     selectedPaint: "red",
     fireCooldown: 0,
     projectiles: [],
@@ -188,10 +189,14 @@
     if (elLives) elLives.textContent = "Lives: " + game.lives;
     if (elCleared) elCleared.textContent = "Cleared: " + game.cleared + " / " + game.goal;
     if (elTimer) {
-      elTimer.textContent =
-        game.currentLevel && game.currentLevel.timeLimit
-          ? "Time: " + game.currentLevel.timeLimit + "s"
-          : "Time: No Limit";
+      if (game.timeRemaining !== null) {
+        const displaySecs = Math.max(0, Math.ceil(game.timeRemaining));
+        elTimer.textContent = "Time: " + displaySecs + "s";
+        elTimer.classList.toggle("hud-item--danger", displaySecs <= 10);
+      } else {
+        elTimer.textContent = "Time: No Limit";
+        elTimer.classList.remove("hud-item--danger");
+      }
     }
     if (elPaint) {
       const paint = PAINTS[game.selectedPaint] || PAINTS.red;
@@ -386,6 +391,10 @@
     game.lives = STARTING_LIVES;
     game.cleared = 0;
     game.goal = level.goal;
+    game.timeRemaining =
+      typeof level.timeLimit === "number" && level.timeLimit > 0
+        ? level.timeLimit
+        : null;
     game.fireCooldown = 0;
     game.projectiles = [];
     game.targets = [];
@@ -629,11 +638,30 @@
     }
   }
 
+  function updateTimer(dt) {
+    if (game.timeRemaining === null) {
+      return;
+    }
+    const prevSec = Math.ceil(game.timeRemaining);
+    game.timeRemaining = Math.max(0, game.timeRemaining - dt);
+    const nextSec = Math.ceil(game.timeRemaining);
+    if (nextSec !== prevSec) {
+      updateHud();
+    }
+    if (game.timeRemaining <= 0) {
+      loseLevel("Time ran out!");
+    }
+  }
+
   function update(dt) {
     if (game.status !== "playing") {
       return;
     }
     game.elapsed += dt;
+    updateTimer(dt);
+    if (game.status !== "playing") {
+      return;
+    }
     updateCannon(dt);
     updateProjectiles(dt);
     updateTargets(dt);
@@ -701,6 +729,7 @@
     resolveProjectileTargetCollisions,
     startLevel,
     restartLevel,
+    updateTimer,
     winLevel,
     loseLevel,
     drawPaintShape
