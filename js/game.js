@@ -1722,6 +1722,11 @@
     loadProgress,
     saveProgress,
     updateTimer,
+    updateTargets,
+    updateProjectiles,
+    updateCannon,
+    update,
+    updateHud,
     winLevel,
     loseLevel,
     drawPaintShape

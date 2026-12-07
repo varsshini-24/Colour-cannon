@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Color Cannon - Test Suite</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #080d1a;
+      color: #f1f5f9;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: 1.4rem;
+    }
+    .summary {
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      background: #0f172a;
+      border: 1px solid #263859;
+    }
+    .summary--pass {
+      border-color: #22c55e;
+      color: #86efac;
+    }
+    .summary--fail {
+      border-color: #ef4444;
+      color: #fecaca;
+    }
+    .results {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .result {
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1px solid #263859;
+      font-size: 0.92rem;
+    }
+    .result--pass {
+      border-left: 4px solid #22c55e;
+    }
+    .result--fail {
+      border-left: 4px solid #ef4444;
+      color: #fecaca;
+    }
+    .fixture {
+      position: absolute;
+      left: -9999px;
+      width: 800px;
+      height: 560px;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+  <h1>Color Cannon Automated Tests</h1>
+  <div id="test-summary" class="summary">Running tests...</div>
+  <ul id="test-results" class="results"></ul>
+
+  <!-- Minimal DOM fixture matching index.html -->
+  <div class="fixture" aria-hidden="true">
+    <button type="button" id="btn-pause" hidden>Pause</button>
+    <button type="button" id="btn-mute" aria-pressed="false">Sound: On</button>
+    <span id="hud-level"></span>
+    <span id="hud-score"></span>
+    <span id="hud-lives"></span>
+    <span id="hud-cleared"></span>
+    <span id="hud-timer"></span>
+    <span id="hud-paint"><span id="hud-paint-icon"></span><span id="hud-paint-text"></span></span>
+    <canvas id="game-canvas" width="800" height="560" tabindex="-1"></canvas>
+    <div id="overlay-layer" hidden></div>
+    <button type="button" id="touch-left"></button>
+    <button type="button" id="touch-right"></button>
+    <button type="button" class="touch-paint" data-paint="red"></button>
+    <button type="button" class="touch-paint" data-paint="blue"></button>
+    <button type="button" class="touch-paint" data-paint="yellow"></button>
+    <button type="button" id="touch-fire"></button>
+    <button type="button" id="touch-pause"></button>
+  </div>
+
+  <script src="../js/levels.js"></script>
+  <script src="../js/game.js"></script>
+  <script src="./game.test.js"></script>
+</body>
+</html>
