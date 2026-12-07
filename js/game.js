@@ -250,14 +250,21 @@
     const elCleared = document.getElementById("hud-cleared");
     const elTimer = document.getElementById("hud-timer");
     const elPaint = document.getElementById("hud-paint");
+    const elPaintIcon = document.getElementById("hud-paint-icon");
+    const elPaintText = document.getElementById("hud-paint-text");
+    const btnPause = document.getElementById("btn-pause");
 
     if (elLevel) {
       elLevel.textContent = game.currentLevel
         ? "L" + game.currentLevel.id + ": " + game.currentLevel.name
-        : "Level: --";
+        : "Campaign Menu";
     }
     if (elScore) elScore.textContent = "Score: " + game.score;
-    if (elLives) elLives.textContent = "Lives: " + game.lives;
+    if (elLives) {
+      const hearts = "♥".repeat(Math.max(0, game.lives)) + "♡".repeat(Math.max(0, STARTING_LIVES - game.lives));
+      elLives.textContent = "Lives: " + hearts;
+      elLives.setAttribute("aria-label", "Lives: " + game.lives + " of " + STARTING_LIVES);
+    }
     if (elCleared) elCleared.textContent = "Cleared: " + game.cleared + " / " + game.goal;
     if (elTimer) {
       if (game.timeRemaining !== null) {
@@ -271,7 +278,20 @@
     }
     if (elPaint) {
       const paint = PAINTS[game.selectedPaint] || PAINTS.red;
-      elPaint.textContent = "Paint: " + paint.label;
+      elPaint.dataset.paint = paint.key;
+      if (elPaintIcon) {
+        elPaintIcon.className = "shape-icon shape-icon--" + paint.shape;
+      }
+      if (elPaintText) {
+        elPaintText.textContent = paint.hotkey + ": " + paint.label;
+      } else {
+        elPaint.textContent = "Paint: " + paint.label;
+      }
+    }
+    if (btnPause) {
+      const inGame = game.status === "playing" || game.status === "paused";
+      btnPause.hidden = !inGame;
+      btnPause.textContent = game.status === "paused" ? "Resume" : "Pause";
     }
   }
 
