@@ -418,12 +418,44 @@
     return legend;
   }
 
-  function showMenu() {
-    game.status = "menu";
-    game.endReason = "";
+  function clearInputs() {
     game.input.left = false;
     game.input.right = false;
     game.input.fire = false;
+  }
+
+  function pauseGame() {
+    if (game.status !== "playing") {
+      return;
+    }
+    game.status = "paused";
+    clearInputs();
+    updateHud();
+    renderOverlay();
+  }
+
+  function resumeGame() {
+    if (game.status !== "paused") {
+      return;
+    }
+    game.status = "playing";
+    clearInputs();
+    updateHud();
+    renderOverlay();
+  }
+
+  function togglePause() {
+    if (game.status === "playing") {
+      pauseGame();
+    } else if (game.status === "paused") {
+      resumeGame();
+    }
+  }
+
+  function showMenu() {
+    game.status = "menu";
+    game.endReason = "";
+    clearInputs();
     updateHud();
     renderOverlay();
   }
@@ -630,6 +662,54 @@
       return;
     }
 
+    if (game.status === "paused") {
+      title.textContent = "Game Paused";
+      desc.textContent =
+        (game.currentLevel ? "Level " + game.currentLevel.id + ": " + game.currentLevel.name : "Paused") +
+        " • Cleared " +
+        game.cleared +
+        " / " +
+        game.goal;
+
+      actions.className = "menu-actions";
+
+      const resumeBtn = document.createElement("button");
+      resumeBtn.type = "button";
+      resumeBtn.className = "btn btn-primary";
+      resumeBtn.textContent = "Resume";
+      resumeBtn.addEventListener("click", resumeGame);
+      actions.appendChild(resumeBtn);
+
+      const restartBtn = document.createElement("button");
+      restartBtn.type = "button";
+      restartBtn.className = "btn";
+      restartBtn.textContent = "Restart Level";
+      restartBtn.addEventListener("click", restartLevel);
+      actions.appendChild(restartBtn);
+
+      const levelsBtn = document.createElement("button");
+      levelsBtn.type = "button";
+      levelsBtn.className = "btn";
+      levelsBtn.textContent = "Level Select";
+      levelsBtn.addEventListener("click", showLevelSelect);
+      actions.appendChild(levelsBtn);
+
+      const menuBtn = document.createElement("button");
+      menuBtn.type = "button";
+      menuBtn.className = "btn";
+      menuBtn.textContent = "Main Menu";
+      menuBtn.addEventListener("click", showMenu);
+      actions.appendChild(menuBtn);
+
+      card.appendChild(title);
+      card.appendChild(desc);
+      card.appendChild(actions);
+
+      overlay.innerHTML = "";
+      overlay.appendChild(card);
+      return;
+    }
+
     if (game.status === "won") {
       const levels = getLevels();
       const hasNext = game.currentLevelIndex < levels.length - 1;
@@ -736,9 +816,8 @@
     const isFinalLevel = levels.length > 0 && game.currentLevelIndex >= levels.length - 1;
     game.status = isFinalLevel ? "campaign_complete" : "won";
     game.endReason = "";
-    game.input.left = false;
-    game.input.right = false;
-    game.input.fire = false;
+    clearInputs();
+    updateHud();
     renderOverlay();
   }
 
@@ -748,9 +827,8 @@
     }
     game.status = "lost";
     game.endReason = reason || "Out of lives!";
-    game.input.left = false;
-    game.input.right = false;
-    game.input.fire = false;
+    clearInputs();
+    updateHud();
     renderOverlay();
   }
 
@@ -804,9 +882,7 @@
     game.spawnCursor = 0;
     game.spawnTimer = game.spawnQueue.length > 0 ? game.spawnQueue[0].delay : 0.6;
     game.cannon.x = PLAYFIELD.width / 2;
-    game.input.left = false;
-    game.input.right = false;
-    game.input.fire = false;
+    clearInputs();
     selectPaint("red");
     updateHud();
     renderOverlay();
@@ -863,6 +939,17 @@
   }
 
   function handleKeyDown(event) {
+    if (event.code === "Escape") {
+      if (game.status === "playing" || game.status === "paused") {
+        togglePause();
+        event.preventDefault();
+      } else if (game.status === "level_select" || game.status === "how_to_play") {
+        showMenu();
+        event.preventDefault();
+      }
+      return;
+    }
+
     if (game.status !== "playing") {
       return;
     }
@@ -1344,6 +1431,17 @@
 
     global.addEventListener("keydown", handleKeyDown);
     global.addEventListener("keyup", handleKeyUp);
+    global.addEventListener("blur", clearInputs);
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) {
+        clearInputs();
+      }
+    });
+
+    const btnPause = document.getElementById("btn-pause");
+    if (btnPause) {
+      btnPause.addEventListener("click", togglePause);
+    }
 
     loadProgress();
     showMenu();
@@ -1368,6 +1466,10 @@
     resolveProjectileTargetCollisions,
     startLevel,
     restartLevel,
+    pauseGame,
+    resumeGame,
+    togglePause,
+    clearInputs,
     showMenu,
     showLevelSelect,
     showHowToPlay,
