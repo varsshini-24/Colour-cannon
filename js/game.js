@@ -48,6 +48,8 @@
   };
 
   const PAINT_ORDER = ["red", "blue", "yellow"];
+  const FIRE_COOLDOWN_SECONDS = 0.24;
+  const PROJECTILE_SPEED = 640;
 
   const game = {
     canvas: null,
@@ -56,6 +58,8 @@
     rafId: null,
     elapsed: 0,
     selectedPaint: "red",
+    fireCooldown: 0,
+    projectiles: [],
     cannon: {
       x: 400,
       y: PLAYFIELD.cannonY,
@@ -65,7 +69,8 @@
     },
     input: {
       left: false,
-      right: false
+      right: false,
+      fire: false
     }
   };
 
@@ -235,12 +240,62 @@
     }
   }
 
+  function fireProjectile() {
+    if (game.fireCooldown > 0) {
+      return false;
+    }
+    game.projectiles.push({
+      x: game.cannon.x,
+      y: game.cannon.y - 40,
+      radius: 10,
+      speed: PROJECTILE_SPEED,
+      color: game.selectedPaint
+    });
+    game.fireCooldown = FIRE_COOLDOWN_SECONDS;
+    return true;
+  }
+
+  function updateProjectiles(dt) {
+    if (game.fireCooldown > 0) {
+      game.fireCooldown = Math.max(0, game.fireCooldown - dt);
+    }
+    if (game.input.fire && game.fireCooldown <= 0) {
+      fireProjectile();
+    }
+
+    for (let i = game.projectiles.length - 1; i >= 0; i -= 1) {
+      const proj = game.projectiles[i];
+      proj.y -= proj.speed * dt;
+      if (proj.y < -proj.radius * 2) {
+        game.projectiles.splice(i, 1);
+      }
+    }
+  }
+
+  function drawProjectiles(ctx) {
+    for (const proj of game.projectiles) {
+      const paint = PAINTS[proj.color] || PAINTS.red;
+      ctx.save();
+      ctx.fillStyle = paint.glow;
+      ctx.beginPath();
+      ctx.ellipse(proj.x, proj.y + 12, proj.radius * 0.65, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      drawPaintShape(ctx, proj.color, proj.x, proj.y, proj.radius, { lineWidth: 2 });
+    }
+  }
+
   function handleKeyDown(event) {
     if (event.code === "ArrowLeft" || event.code === "KeyA") {
       game.input.left = true;
       event.preventDefault();
     } else if (event.code === "ArrowRight" || event.code === "KeyD") {
       game.input.right = true;
+      event.preventDefault();
+    } else if (event.code === "Space") {
+      game.input.fire = true;
+      fireProjectile();
       event.preventDefault();
     } else if (event.key === "1" || event.code === "Digit1" || event.code === "Numpad1") {
       selectPaint("red");
@@ -256,12 +311,15 @@
       game.input.left = false;
     } else if (event.code === "ArrowRight" || event.code === "KeyD") {
       game.input.right = false;
+    } else if (event.code === "Space") {
+      game.input.fire = false;
     }
   }
 
   function update(dt) {
     game.elapsed += dt;
     updateCannon(dt);
+    updateProjectiles(dt);
   }
 
   function render() {
@@ -269,6 +327,7 @@
       return;
     }
     drawPlayfield(game.ctx);
+    drawProjectiles(game.ctx);
     drawCannon(game.ctx);
   }
 
@@ -316,6 +375,7 @@
     PAINT_ORDER,
     game,
     selectPaint,
+    fireProjectile,
     drawPaintShape
   };
 })(window);
