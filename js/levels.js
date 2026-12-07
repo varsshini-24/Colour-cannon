@@ -324,6 +324,75 @@
         ],
         64
       )
+    },
+    {
+      id: 8,
+      name: "Final Splash",
+      goal: 20,
+      timeLimit: 90,
+      hint: "",
+      description: "Combine staggered pairs, waves, color switching, and a sliding blocker.",
+      blockers: [
+        { x: 400, y: 285, width: 150, height: 16, minX: 160, maxX: 640, speed: 125 }
+      ],
+      spawns: makeWaves(
+        [
+          {
+            cue: "Wave incoming",
+            speed: 54,
+            targets: [
+              { lane: 1, color: "red" },
+              { delay: 1.5, lane: 3, color: "blue" },
+              { delay: 1.5, lane: 0, color: "yellow" },
+              { delay: 1.5, lane: 4, color: "red" },
+              { delay: 1.5, lane: 2, color: "blue" },
+              { delay: 1.5, lane: 1, color: "yellow" }
+            ]
+          },
+          {
+            cue: "Wave incoming",
+            breather: 2.6,
+            speed: 58,
+            targets: [
+              { lane: 0, color: "red" },
+              { delay: 0.95, lane: 2, color: "blue" },
+              { delay: 2.1, lane: 4, color: "yellow" },
+              { delay: 0.95, lane: 1, color: "red" },
+              { delay: 2.1, lane: 3, color: "blue" },
+              { delay: 0.95, lane: 0, color: "yellow" }
+            ]
+          },
+          {
+            cue: "Wave incoming",
+            breather: 2.6,
+            speed: 62,
+            targets: [
+              { lane: 2, color: "red" },
+              { delay: 1.25, lane: 4, color: "blue" },
+              { delay: 1.25, lane: 1, color: "yellow" },
+              { delay: 1.25, lane: 3, color: "red" },
+              { delay: 1.25, lane: 0, color: "blue" },
+              { delay: 1.25, lane: 2, color: "yellow" }
+            ]
+          },
+          {
+            cue: "Final wave incoming",
+            breather: 2.5,
+            speed: 68,
+            targets: [
+              { lane: 0, color: "red" },
+              { delay: 0.9, lane: 4, color: "blue" },
+              { delay: 1.8, lane: 1, color: "yellow" },
+              { delay: 0.9, lane: 3, color: "red" },
+              { delay: 1.8, lane: 2, color: "blue" },
+              { delay: 0.9, lane: 0, color: "yellow" },
+              { delay: 1.7, lane: 4, color: "red" },
+              { delay: 0.9, lane: 2, color: "yellow" }
+            ]
+          }
+        ],
+        60
+      )
     }
   ];
 
