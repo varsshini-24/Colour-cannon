@@ -12,9 +12,32 @@
         lane: item.lane,
         color: item.color,
         speed: item.speed || defaultSpeed,
-        waveCue: item.waveCue || ""
+        waveCue: item.waveCue || "",
+        cueOnly: Boolean(item.cueOnly)
       };
     });
+  }
+
+  function makeWaves(waves, defaultSpeed) {
+    const spawns = [];
+    waves.forEach(function (wave, index) {
+      spawns.push({
+        delay: index === 0 ? 0.35 : wave.breather || 3.0,
+        cueOnly: true,
+        waveCue: wave.cue || "Wave incoming"
+      });
+      wave.targets.forEach(function (item, tIndex) {
+        spawns.push({
+          delay: tIndex === 0 ? 1.0 : item.delay,
+          lane: item.lane,
+          color: item.color,
+          speed: item.speed || wave.speed || defaultSpeed,
+          waveCue: "",
+          cueOnly: false
+        });
+      });
+    });
+    return spawns;
   }
 
   const LEVELS = [
@@ -144,6 +167,63 @@
           { delay: 1.0, lane: 4, color: "red" }
         ],
         56
+      )
+    },
+    {
+      id: 5,
+      name: "Wave Break",
+      goal: 15,
+      timeLimit: 75,
+      hint: "",
+      description: "Clear short bursts of targets with a breather between waves.",
+      blockers: [],
+      spawns: makeWaves(
+        [
+          {
+            cue: "Wave incoming",
+            targets: [
+              { lane: 1, color: "red" },
+              { delay: 1.3, lane: 2, color: "red" },
+              { delay: 1.3, lane: 3, color: "blue" },
+              { delay: 1.3, lane: 0, color: "blue" },
+              { delay: 1.3, lane: 4, color: "yellow" }
+            ]
+          },
+          {
+            cue: "Wave incoming",
+            breather: 3.2,
+            targets: [
+              { lane: 4, color: "yellow" },
+              { delay: 1.25, lane: 2, color: "blue" },
+              { delay: 1.25, lane: 0, color: "red" },
+              { delay: 1.25, lane: 3, color: "yellow" },
+              { delay: 1.25, lane: 1, color: "blue" }
+            ]
+          },
+          {
+            cue: "Wave incoming",
+            breather: 3.2,
+            targets: [
+              { lane: 0, color: "red" },
+              { delay: 1.2, lane: 1, color: "yellow" },
+              { delay: 1.2, lane: 2, color: "blue" },
+              { delay: 1.2, lane: 3, color: "red" },
+              { delay: 1.2, lane: 4, color: "yellow" }
+            ]
+          },
+          {
+            cue: "Wave incoming",
+            breather: 3.0,
+            targets: [
+              { lane: 2, color: "blue" },
+              { delay: 1.2, lane: 0, color: "yellow" },
+              { delay: 1.2, lane: 4, color: "red" },
+              { delay: 1.2, lane: 1, color: "blue" },
+              { delay: 1.2, lane: 3, color: "red" }
+            ]
+          }
+        ],
+        58
       )
     }
   ];
