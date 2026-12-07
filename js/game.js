@@ -317,16 +317,49 @@
     actions.className = "overlay-actions";
 
     if (game.status === "won") {
-      title.textContent = "Level Cleared!";
+      const levels = getLevels();
+      const hasNext = game.currentLevelIndex < levels.length - 1;
+      title.textContent = "Level " + (game.currentLevel ? game.currentLevel.id : game.currentLevelIndex + 1) + " Cleared!";
       desc.textContent =
         "Score: " + game.score + " • Targets cleared: " + game.cleared + " / " + game.goal;
 
+      if (hasNext) {
+        const nextBtn = document.createElement("button");
+        nextBtn.type = "button";
+        nextBtn.className = "btn btn-primary";
+        nextBtn.textContent = "Next Level";
+        nextBtn.addEventListener("click", function () {
+          startLevel(game.currentLevelIndex + 1);
+        });
+        actions.appendChild(nextBtn);
+      }
+
       const replayBtn = document.createElement("button");
       replayBtn.type = "button";
-      replayBtn.className = "btn btn-primary";
-      replayBtn.textContent = "Play Again";
+      replayBtn.className = hasNext ? "btn" : "btn btn-primary";
+      replayBtn.textContent = "Replay";
       replayBtn.addEventListener("click", restartLevel);
       actions.appendChild(replayBtn);
+    } else if (game.status === "campaign_complete") {
+      title.textContent = "Campaign Complete!";
+      desc.textContent =
+        "You cleared all 8 levels of Color Cannon! Final Splash score: " + game.score;
+
+      const restartAllBtn = document.createElement("button");
+      restartAllBtn.type = "button";
+      restartAllBtn.className = "btn btn-primary";
+      restartAllBtn.textContent = "Play From Level 1";
+      restartAllBtn.addEventListener("click", function () {
+        startLevel(0);
+      });
+      actions.appendChild(restartAllBtn);
+
+      const replayLastBtn = document.createElement("button");
+      replayLastBtn.type = "button";
+      replayLastBtn.className = "btn";
+      replayLastBtn.textContent = "Replay Level 8";
+      replayLastBtn.addEventListener("click", restartLevel);
+      actions.appendChild(replayLastBtn);
     } else if (game.status === "lost") {
       title.textContent = "Try Again";
       desc.textContent =
@@ -352,7 +385,9 @@
     if (game.status !== "playing") {
       return;
     }
-    game.status = "won";
+    const levels = getLevels();
+    const isFinalLevel = levels.length > 0 && game.currentLevelIndex >= levels.length - 1;
+    game.status = isFinalLevel ? "campaign_complete" : "won";
     game.endReason = "";
     game.input.left = false;
     game.input.right = false;
