@@ -75,6 +75,7 @@
     targets: [],
     blockers: [],
     cues: [],
+    waveBanner: null,
     spawnQueue: [],
     spawnCursor: 0,
     spawnTimer: 0.5,
@@ -413,6 +414,7 @@
         })
       : [];
     game.cues = [];
+    game.waveBanner = null;
     game.spawnQueue = Array.isArray(level.spawns) ? level.spawns.slice() : [];
     game.spawnCursor = 0;
     game.spawnTimer = game.spawnQueue.length > 0 ? game.spawnQueue[0].delay : 0.6;
@@ -521,6 +523,63 @@
     });
   }
 
+  function showWaveBanner(text) {
+    if (!text) {
+      return;
+    }
+    game.waveBanner = {
+      text: text,
+      life: 1.9,
+      maxLife: 1.9
+    };
+  }
+
+  function updateWaveBanner(dt) {
+    if (!game.waveBanner) {
+      return;
+    }
+    game.waveBanner.life -= dt;
+    if (game.waveBanner.life <= 0) {
+      game.waveBanner = null;
+    }
+  }
+
+  function drawWaveBanner(ctx) {
+    if (!game.waveBanner) {
+      return;
+    }
+    const { text, life, maxLife } = game.waveBanner;
+    const progress = 1 - life / maxLife;
+    let alpha = 1;
+    if (progress < 0.15) {
+      alpha = progress / 0.15;
+    } else if (progress > 0.75) {
+      alpha = (1 - progress) / 0.25;
+    }
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    const bannerW = 240;
+    const bannerH = 34;
+    const bx = PLAYFIELD.width / 2 - bannerW / 2;
+    const by = 48;
+
+    ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bannerW, bannerH, 999);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#e0f2fe";
+    ctx.font = "700 14px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, PLAYFIELD.width / 2, by + bannerH / 2 + 0.5);
+    ctx.restore();
+  }
+
   function updateTargetSpawning(dt) {
     if (game.spawnCursor >= game.spawnQueue.length) {
       return;
@@ -528,7 +587,12 @@
     game.spawnTimer -= dt;
     while (game.spawnCursor < game.spawnQueue.length && game.spawnTimer <= 0) {
       const nextSpawn = game.spawnQueue[game.spawnCursor];
-      spawnTarget(nextSpawn.lane, nextSpawn.color, nextSpawn.speed, 0);
+      if (nextSpawn.waveCue) {
+        showWaveBanner(nextSpawn.waveCue);
+      }
+      if (!nextSpawn.cueOnly) {
+        spawnTarget(nextSpawn.lane, nextSpawn.color, nextSpawn.speed, 0);
+      }
       game.spawnCursor += 1;
       if (game.spawnCursor < game.spawnQueue.length) {
         game.spawnTimer += game.spawnQueue[game.spawnCursor].delay;
@@ -746,6 +810,7 @@
     updateTargets(dt);
     resolveProjectileBlockerCollisions();
     resolveProjectileTargetCollisions();
+    updateWaveBanner(dt);
     updateCues(dt);
   }
 
@@ -758,6 +823,7 @@
     drawBlockers(game.ctx);
     drawProjectiles(game.ctx);
     drawCannon(game.ctx);
+    drawWaveBanner(game.ctx);
     drawCues(game.ctx);
   }
 
@@ -807,6 +873,7 @@
     selectPaint,
     fireProjectile,
     spawnTarget,
+    showWaveBanner,
     updateBlockers,
     resolveProjectileBlockerCollisions,
     resolveProjectileTargetCollisions,
