@@ -14,12 +14,48 @@
     lanes: [120, 260, 400, 540, 680]
   };
 
+  const PAINTS = {
+    red: {
+      key: "red",
+      label: "Red Circle",
+      shortLabel: "Red",
+      shape: "circle",
+      fill: "#ef4444",
+      stroke: "#fecaca",
+      glow: "rgba(239, 68, 68, 0.35)",
+      hotkey: "1"
+    },
+    blue: {
+      key: "blue",
+      label: "Blue Square",
+      shortLabel: "Blue",
+      shape: "square",
+      fill: "#3b82f6",
+      stroke: "#bfdbfe",
+      glow: "rgba(59, 130, 246, 0.35)",
+      hotkey: "2"
+    },
+    yellow: {
+      key: "yellow",
+      label: "Yellow Triangle",
+      shortLabel: "Yellow",
+      shape: "triangle",
+      fill: "#facc15",
+      stroke: "#fef08a",
+      glow: "rgba(250, 204, 21, 0.35)",
+      hotkey: "3"
+    }
+  };
+
+  const PAINT_ORDER = ["red", "blue", "yellow"];
+
   const game = {
     canvas: null,
     ctx: null,
     lastTimestamp: 0,
     rafId: null,
     elapsed: 0,
+    selectedPaint: "red",
     cannon: {
       x: 400,
       y: PLAYFIELD.cannonY,
@@ -72,14 +108,61 @@
     ctx.restore();
   }
 
+  function drawPaintShape(ctx, paintKey, x, y, radius, options) {
+    const paint = PAINTS[paintKey] || PAINTS.red;
+    const opts = options || {};
+    const fill = opts.fill || paint.fill;
+    const stroke = opts.stroke || paint.stroke;
+    const lineWidth = opts.lineWidth != null ? opts.lineWidth : 2;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lineWidth;
+
+    ctx.beginPath();
+    if (paint.shape === "circle") {
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    } else if (paint.shape === "square") {
+      const size = radius * 1.72;
+      ctx.rect(-size / 2, -size / 2, size, size);
+    } else {
+      // Equilateral-style upward triangle
+      const h = radius * 1.15;
+      ctx.moveTo(0, -h);
+      ctx.lineTo(radius * 1.05, h * 0.82);
+      ctx.lineTo(-radius * 1.05, h * 0.82);
+      ctx.closePath();
+    }
+
+    ctx.fill();
+    if (lineWidth > 0) {
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function selectPaint(paintKey) {
+    if (!PAINTS[paintKey]) {
+      return;
+    }
+    game.selectedPaint = paintKey;
+    const hudPaint = document.getElementById("hud-paint");
+    if (hudPaint) {
+      hudPaint.textContent = "Paint: " + PAINTS[paintKey].label;
+    }
+  }
+
   function drawCannon(ctx) {
     const { x, y } = game.cannon;
+    const paint = PAINTS[game.selectedPaint] || PAINTS.red;
 
     ctx.save();
     ctx.translate(x, y);
 
     // Aim guide faint line upward from barrel
-    ctx.strokeStyle = "rgba(226, 232, 240, 0.12)";
+    ctx.strokeStyle = paint.glow;
     ctx.lineWidth = 1.5;
     ctx.setLineDash([5, 7]);
     ctx.beginPath();
@@ -97,11 +180,14 @@
     ctx.fill();
     ctx.stroke();
 
-    // Nozzle tip
-    ctx.fillStyle = "#e2e8f0";
+    // Nozzle tip accented with active paint color
+    ctx.fillStyle = paint.fill;
+    ctx.strokeStyle = paint.stroke;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.roundRect(-12, -35, 24, 7, 3);
+    ctx.roundRect(-12, -36, 24, 8, 3);
     ctx.fill();
+    ctx.stroke();
 
     // Cannon body
     ctx.fillStyle = "#334155";
@@ -111,6 +197,9 @@
     ctx.roundRect(-28, -10, 56, 22, 10);
     ctx.fill();
     ctx.stroke();
+
+    // Active paint shape badge on cannon core
+    drawPaintShape(ctx, game.selectedPaint, 0, 1, 7, { lineWidth: 1.5 });
 
     // Wheels
     for (const wx of [-18, 18]) {
@@ -153,6 +242,12 @@
     } else if (event.code === "ArrowRight" || event.code === "KeyD") {
       game.input.right = true;
       event.preventDefault();
+    } else if (event.key === "1" || event.code === "Digit1" || event.code === "Numpad1") {
+      selectPaint("red");
+    } else if (event.key === "2" || event.code === "Digit2" || event.code === "Numpad2") {
+      selectPaint("blue");
+    } else if (event.key === "3" || event.code === "Digit3" || event.code === "Numpad3") {
+      selectPaint("yellow");
     }
   }
 
@@ -208,6 +303,7 @@
     global.addEventListener("keydown", handleKeyDown);
     global.addEventListener("keyup", handleKeyUp);
 
+    selectPaint("red");
     render();
     game.rafId = global.requestAnimationFrame(frame);
   }
@@ -216,6 +312,10 @@
 
   global.ColorCannon = {
     PLAYFIELD,
-    game
+    PAINTS,
+    PAINT_ORDER,
+    game,
+    selectPaint,
+    drawPaintShape
   };
 })(window);
