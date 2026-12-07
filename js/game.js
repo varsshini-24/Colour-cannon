@@ -484,6 +484,53 @@
     card.appendChild(actions);
   }
 
+  function renderHowToPlayCard(card, title, desc, actions) {
+    card.classList.add("overlay-card--wide");
+    title.textContent = "How to Play";
+    desc.textContent = "Match each target's color and shape before it reaches the danger line.";
+
+    const list = document.createElement("ul");
+    list.className = "howto-list";
+    const items = [
+      ["Move", "Use Left / Right arrows or A / D (or touch buttons on mobile)."],
+      ["Select Paint", "Press 1 for Red Circle, 2 for Blue Square, or 3 for Yellow Triangle."],
+      ["Shoot", "Press Space to fire upward. Matching hits clear the target for +100 points."],
+      ["Obstacles & Lives", "Wrong-color shots vanish and blockers absorb shots. You start with 3 lives; pause anytime with Esc."]
+    ];
+    for (const pair of items) {
+      const li = document.createElement("li");
+      const strong = document.createElement("strong");
+      strong.textContent = pair[0] + ": ";
+      li.appendChild(strong);
+      li.appendChild(document.createTextNode(pair[1]));
+      list.appendChild(li);
+    }
+
+    card.appendChild(title);
+    card.appendChild(desc);
+    card.appendChild(createPaintLegend());
+    card.appendChild(list);
+
+    const playBtn = document.createElement("button");
+    playBtn.type = "button";
+    playBtn.className = "btn btn-primary";
+    playBtn.textContent = "Start Playing";
+    playBtn.addEventListener("click", function () {
+      const targetIndex = Math.max(0, (game.unlockedLevel || 1) - 1);
+      startLevel(targetIndex);
+    });
+    actions.appendChild(playBtn);
+
+    const backBtn = document.createElement("button");
+    backBtn.type = "button";
+    backBtn.className = "btn";
+    backBtn.textContent = "Back to Menu";
+    backBtn.addEventListener("click", showMenu);
+    actions.appendChild(backBtn);
+
+    card.appendChild(actions);
+  }
+
   function renderOverlay() {
     const overlay = document.getElementById("overlay-layer");
     if (!overlay) {
@@ -625,16 +672,11 @@
       overlay.innerHTML = "";
       overlay.appendChild(card);
       return;
-    } else {
-      title.textContent = "How to Play";
-      desc.textContent = "Coming up next.";
-
-      const backBtn = document.createElement("button");
-      backBtn.type = "button";
-      backBtn.className = "btn btn-primary";
-      backBtn.textContent = "Back";
-      backBtn.addEventListener("click", showMenu);
-      actions.appendChild(backBtn);
+    } else if (game.status === "how_to_play") {
+      renderHowToPlayCard(card, title, desc, actions);
+      overlay.innerHTML = "";
+      overlay.appendChild(card);
+      return;
     }
 
     card.appendChild(title);
@@ -850,6 +892,32 @@
     if (game.waveBanner.life <= 0) {
       game.waveBanner = null;
     }
+  }
+
+  function drawLevelHint(ctx) {
+    if (game.status !== "playing" || !game.currentLevel || !game.currentLevel.hint) {
+      return;
+    }
+    ctx.save();
+    const boxW = 600;
+    const boxH = 28;
+    const bx = PLAYFIELD.width / 2 - boxW / 2;
+    const by = 14;
+
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.32)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, boxW, boxH, 999);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "600 12.5px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(game.currentLevel.hint, PLAYFIELD.width / 2, by + boxH / 2 + 0.5);
+    ctx.restore();
   }
 
   function drawWaveBanner(ctx) {
@@ -1127,6 +1195,7 @@
       return;
     }
     drawPlayfield(game.ctx);
+    drawLevelHint(game.ctx);
     drawTargets(game.ctx);
     drawBlockers(game.ctx);
     drawProjectiles(game.ctx);
