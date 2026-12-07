@@ -53,6 +53,7 @@
   const TARGET_RADIUS = 22;
   const STARTING_LIVES = 3;
   const POINTS_PER_HIT = 100;
+  const STORAGE_KEY = "colorCannonSaveV1";
 
   const game = {
     canvas: null,
@@ -65,6 +66,7 @@
     unlockedLevel: 1,
     clearedLevels: {},
     bestScores: {},
+    muted: false,
     currentLevelIndex: 0,
     currentLevel: null,
     score: 0,
@@ -175,6 +177,70 @@
       return global.ColorCannonLevels.LEVELS;
     }
     return [];
+  }
+
+  function loadProgress() {
+    const levels = getLevels();
+    const maxLevel = Math.max(1, levels.length);
+    const defaults = {
+      unlockedLevel: 1,
+      clearedLevels: {},
+      bestScores: {},
+      muted: false
+    };
+
+    try {
+      const raw = global.localStorage ? global.localStorage.getItem(STORAGE_KEY) : null;
+      if (!raw) {
+        Object.assign(game, defaults);
+        return defaults;
+      }
+      const parsed = JSON.parse(raw);
+      const unlocked = Number.isInteger(parsed.unlockedLevel)
+        ? Math.max(1, Math.min(maxLevel, parsed.unlockedLevel))
+        : 1;
+      const cleared =
+        parsed.clearedLevels && typeof parsed.clearedLevels === "object"
+          ? parsed.clearedLevels
+          : {};
+      const scores =
+        parsed.bestScores && typeof parsed.bestScores === "object"
+          ? parsed.bestScores
+          : {};
+      const muted = Boolean(parsed.muted);
+
+      game.unlockedLevel = unlocked;
+      game.clearedLevels = cleared;
+      game.bestScores = scores;
+      game.muted = muted;
+      return {
+        unlockedLevel: unlocked,
+        clearedLevels: cleared,
+        bestScores: scores,
+        muted: muted
+      };
+    } catch (_err) {
+      Object.assign(game, defaults);
+      return defaults;
+    }
+  }
+
+  function saveProgress() {
+    try {
+      if (!global.localStorage) {
+        return false;
+      }
+      const payload = {
+        unlockedLevel: game.unlockedLevel,
+        clearedLevels: game.clearedLevels,
+        bestScores: game.bestScores,
+        muted: Boolean(game.muted)
+      };
+      global.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      return true;
+    } catch (_err) {
+      return false;
+    }
   }
 
   function updateHud() {
@@ -592,6 +658,7 @@
     if (levelId >= game.unlockedLevel && levelId < levels.length) {
       game.unlockedLevel = levelId + 1;
     }
+    saveProgress();
     const isFinalLevel = levels.length > 0 && game.currentLevelIndex >= levels.length - 1;
     game.status = isFinalLevel ? "campaign_complete" : "won";
     game.endReason = "";
@@ -1099,6 +1166,7 @@
     global.addEventListener("keydown", handleKeyDown);
     global.addEventListener("keyup", handleKeyUp);
 
+    loadProgress();
     showMenu();
     render();
     game.rafId = global.requestAnimationFrame(frame);
@@ -1110,6 +1178,7 @@
     PLAYFIELD,
     PAINTS,
     PAINT_ORDER,
+    STORAGE_KEY,
     game,
     selectPaint,
     fireProjectile,
@@ -1124,6 +1193,8 @@
     showLevelSelect,
     showHowToPlay,
     getLevelStatus,
+    loadProgress,
+    saveProgress,
     updateTimer,
     winLevel,
     loseLevel,
