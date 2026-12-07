@@ -62,6 +62,8 @@
     elapsed: 0,
     status: "playing",
     endReason: "",
+    currentLevelIndex: 0,
+    currentLevel: null,
     score: 0,
     lives: STARTING_LIVES,
     cleared: 0,
@@ -71,8 +73,9 @@
     projectiles: [],
     targets: [],
     cues: [],
-    spawnTimer: 0.4,
-    nextDemoIndex: 0,
+    spawnQueue: [],
+    spawnCursor: 0,
+    spawnTimer: 0.5,
     cannon: {
       x: 400,
       y: PLAYFIELD.cannonY,
@@ -161,15 +164,35 @@
     ctx.restore();
   }
 
+  function getLevels() {
+    if (global.ColorCannonLevels && Array.isArray(global.ColorCannonLevels.LEVELS)) {
+      return global.ColorCannonLevels.LEVELS;
+    }
+    return [];
+  }
+
   function updateHud() {
+    const elLevel = document.getElementById("hud-level");
     const elScore = document.getElementById("hud-score");
     const elLives = document.getElementById("hud-lives");
     const elCleared = document.getElementById("hud-cleared");
+    const elTimer = document.getElementById("hud-timer");
     const elPaint = document.getElementById("hud-paint");
 
+    if (elLevel) {
+      elLevel.textContent = game.currentLevel
+        ? "L" + game.currentLevel.id + ": " + game.currentLevel.name
+        : "Level: --";
+    }
     if (elScore) elScore.textContent = "Score: " + game.score;
     if (elLives) elLives.textContent = "Lives: " + game.lives;
     if (elCleared) elCleared.textContent = "Cleared: " + game.cleared + " / " + game.goal;
+    if (elTimer) {
+      elTimer.textContent =
+        game.currentLevel && game.currentLevel.timeLimit
+          ? "Time: " + game.currentLevel.timeLimit + "s"
+          : "Time: No Limit";
+    }
     if (elPaint) {
       const paint = PAINTS[game.selectedPaint] || PAINTS.red;
       elPaint.textContent = "Paint: " + paint.label;
@@ -342,18 +365,34 @@
     renderOverlay();
   }
 
-  function restartLevel() {
+  function startLevel(levelIndex) {
+    const levels = getLevels();
+    const safeIndex = levels.length
+      ? Math.max(0, Math.min(levels.length - 1, levelIndex || 0))
+      : 0;
+    const level = levels[safeIndex] || {
+      id: 1,
+      name: "Training Bay",
+      goal: 8,
+      timeLimit: null,
+      spawns: []
+    };
+
+    game.currentLevelIndex = safeIndex;
+    game.currentLevel = level;
     game.status = "playing";
     game.endReason = "";
     game.score = 0;
     game.lives = STARTING_LIVES;
     game.cleared = 0;
+    game.goal = level.goal;
     game.fireCooldown = 0;
     game.projectiles = [];
     game.targets = [];
     game.cues = [];
-    game.spawnTimer = 0.4;
-    game.nextDemoIndex = 0;
+    game.spawnQueue = Array.isArray(level.spawns) ? level.spawns.slice() : [];
+    game.spawnCursor = 0;
+    game.spawnTimer = game.spawnQueue.length > 0 ? game.spawnQueue[0].delay : 0.6;
     game.cannon.x = PLAYFIELD.width / 2;
     game.input.left = false;
     game.input.right = false;
@@ -361,6 +400,10 @@
     selectPaint("red");
     updateHud();
     renderOverlay();
+  }
+
+  function restartLevel() {
+    startLevel(game.currentLevelIndex);
   }
 
   function fireProjectile() {
@@ -456,13 +499,17 @@
   }
 
   function updateTargetSpawning(dt) {
+    if (game.spawnCursor >= game.spawnQueue.length) {
+      return;
+    }
     game.spawnTimer -= dt;
-    if (game.spawnTimer <= 0) {
-      const lane = (game.nextDemoIndex * 2) % PLAYFIELD.lanes.length;
-      const color = PAINT_ORDER[game.nextDemoIndex % PAINT_ORDER.length];
-      spawnTarget(lane, color, 68, 0);
-      game.nextDemoIndex += 1;
-      game.spawnTimer = 1.9;
+    while (game.spawnCursor < game.spawnQueue.length && game.spawnTimer <= 0) {
+      const nextSpawn = game.spawnQueue[game.spawnCursor];
+      spawnTarget(nextSpawn.lane, nextSpawn.color, nextSpawn.speed, 0);
+      game.spawnCursor += 1;
+      if (game.spawnCursor < game.spawnQueue.length) {
+        game.spawnTimer += game.spawnQueue[game.spawnCursor].delay;
+      }
     }
   }
 
@@ -636,7 +683,7 @@
     global.addEventListener("keydown", handleKeyDown);
     global.addEventListener("keyup", handleKeyUp);
 
-    restartLevel();
+    startLevel(0);
     render();
     game.rafId = global.requestAnimationFrame(frame);
   }
@@ -652,6 +699,7 @@
     fireProjectile,
     spawnTarget,
     resolveProjectileTargetCollisions,
+    startLevel,
     restartLevel,
     winLevel,
     loseLevel,
