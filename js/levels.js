@@ -74,6 +74,37 @@
         ],
         52
       )
+    },
+    {
+      id: 3,
+      name: "Color Shuffle",
+      goal: 12,
+      timeLimit: 65,
+      hint: "",
+      description: "Switch colors often as targets arrive from alternating lanes.",
+      blockers: [],
+      spawns: makeSequence(
+        [
+          { delay: 0.6, lane: 0, color: "red" },
+          { delay: 1.85, lane: 4, color: "blue" },
+          { delay: 1.85, lane: 1, color: "yellow" },
+          { delay: 1.85, lane: 3, color: "red" },
+          { delay: 1.85, lane: 2, color: "yellow" },
+          { delay: 1.8, lane: 0, color: "blue" },
+          { delay: 1.8, lane: 4, color: "red" },
+          { delay: 1.8, lane: 1, color: "blue" },
+          { delay: 1.8, lane: 3, color: "yellow" },
+          { delay: 1.8, lane: 2, color: "red" },
+          { delay: 1.75, lane: 4, color: "yellow" },
+          { delay: 1.75, lane: 0, color: "blue" },
+          { delay: 1.75, lane: 3, color: "red" },
+          { delay: 1.75, lane: 1, color: "yellow" },
+          { delay: 1.75, lane: 2, color: "blue" },
+          { delay: 1.75, lane: 0, color: "red" },
+          { delay: 1.75, lane: 4, color: "yellow" }
+        ],
+        56
+      )
     }
   ];
 
