@@ -79,8 +79,11 @@
     projectiles: [],
     targets: [],
     blockers: [],
+    particles: [],
     cues: [],
     waveBanner: null,
+    dangerFlash: 0,
+    shakeTimer: 0,
     spawnQueue: [],
     spawnCursor: 0,
     spawnTimer: 0.5,
@@ -121,14 +124,23 @@
     ctx.fillRect(0, PLAYFIELD.dangerLineY, PLAYFIELD.width, PLAYFIELD.height - PLAYFIELD.dangerLineY);
 
     // Danger line
-    ctx.strokeStyle = "rgba(248, 113, 113, 0.72)";
-    ctx.lineWidth = 2;
+    const flashBoost = game.dangerFlash > 0 ? Math.min(1, game.dangerFlash / 0.45) : 0;
+    ctx.strokeStyle =
+      flashBoost > 0
+        ? "rgba(248, 113, 113, " + (0.72 + 0.28 * flashBoost).toFixed(2) + ")"
+        : "rgba(248, 113, 113, 0.72)";
+    ctx.lineWidth = flashBoost > 0 ? 3.5 : 2;
     ctx.setLineDash([10, 8]);
     ctx.beginPath();
     ctx.moveTo(0, PLAYFIELD.dangerLineY);
     ctx.lineTo(PLAYFIELD.width, PLAYFIELD.dangerLineY);
     ctx.stroke();
     ctx.setLineDash([]);
+
+    if (flashBoost > 0) {
+      ctx.fillStyle = "rgba(239, 68, 68, " + (0.18 * flashBoost).toFixed(2) + ")";
+      ctx.fillRect(0, PLAYFIELD.dangerLineY - 12, PLAYFIELD.width, 28);
+    }
 
     ctx.fillStyle = "rgba(248, 113, 113, 0.65)";
     ctx.font = "600 11px system-ui, -apple-system, sans-serif";
@@ -783,8 +795,11 @@
           };
         })
       : [];
+    game.particles = [];
     game.cues = [];
     game.waveBanner = null;
+    game.dangerFlash = 0;
+    game.shakeTimer = 0;
     game.spawnQueue = Array.isArray(level.spawns) ? level.spawns.slice() : [];
     game.spawnCursor = 0;
     game.spawnTimer = game.spawnQueue.length > 0 ? game.spawnQueue[0].delay : 0.6;
@@ -1000,10 +1015,16 @@
     updateTargetSpawning(dt);
     for (let i = game.targets.length - 1; i >= 0; i -= 1) {
       const target = game.targets[i];
+      if (target.wobble > 0) {
+        target.wobble = Math.max(0, target.wobble - dt);
+      }
       target.y += target.speed * dt;
       if (target.y + target.radius * 0.5 >= PLAYFIELD.dangerLineY) {
         game.targets.splice(i, 1);
         game.lives = Math.max(0, game.lives - 1);
+        game.dangerFlash = 0.45;
+        game.shakeTimer = 0.22;
+        spawnParticles(target.x, PLAYFIELD.dangerLineY, "#ef4444", 10);
         addCue(target.x, PLAYFIELD.dangerLineY - 12, "-1 Life", "#f87171");
         updateHud();
         if (game.lives <= 0) {
@@ -1017,21 +1038,72 @@
   function drawTargets(ctx) {
     for (const target of game.targets) {
       const paint = PAINTS[target.color] || PAINTS.red;
+      const wobbleOffset =
+        target.wobble > 0 ? Math.sin(target.wobble * 55) * 4 : 0;
+      const tx = target.x + wobbleOffset;
 
       ctx.save();
       ctx.fillStyle = "#16223b";
-      ctx.strokeStyle = paint.fill;
+      ctx.strokeStyle = target.wobble > 0 ? "#fca5a5" : paint.fill;
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(target.x, target.y, target.radius, 0, Math.PI * 2);
+      ctx.arc(tx, target.y, target.radius, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
 
-      drawPaintShape(ctx, target.color, target.x, target.y, target.radius * 0.56, {
+      drawPaintShape(ctx, target.color, tx, target.y, target.radius * 0.56, {
         lineWidth: 1.8
       });
     }
+  }
+
+  function spawnParticles(x, y, color, count) {
+    const total = count || 8;
+    for (let i = 0; i < total; i += 1) {
+      const angle = (Math.PI * 2 * i) / total + (i % 2 ? 0.2 : -0.2);
+      const speed = 55 + (i % 4) * 32;
+      game.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        radius: 3 + (i % 3),
+        color: color || "#f8fafc",
+        life: 0.38,
+        maxLife: 0.38
+      });
+    }
+  }
+
+  function updateFeedback(dt) {
+    if (game.dangerFlash > 0) {
+      game.dangerFlash = Math.max(0, game.dangerFlash - dt);
+    }
+    if (game.shakeTimer > 0) {
+      game.shakeTimer = Math.max(0, game.shakeTimer - dt);
+    }
+    for (let i = game.particles.length - 1; i >= 0; i -= 1) {
+      const p = game.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) {
+        game.particles.splice(i, 1);
+      }
+    }
+  }
+
+  function drawParticles(ctx) {
+    ctx.save();
+    for (const p of game.particles) {
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life / p.maxLife));
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   function addCue(x, y, text, color) {
@@ -1073,6 +1145,9 @@
 
   function updateBlockers(dt) {
     for (const blocker of game.blockers) {
+      if (blocker.flash > 0) {
+        blocker.flash = Math.max(0, blocker.flash - dt);
+      }
       blocker.x += blocker.speed * dt;
       if (blocker.x <= blocker.minX) {
         blocker.x = blocker.minX;
@@ -1088,18 +1163,19 @@
     for (const blocker of game.blockers) {
       const left = blocker.x - blocker.width / 2;
       const top = blocker.y - blocker.height / 2;
+      const isFlashing = blocker.flash > 0;
 
       ctx.save();
-      ctx.fillStyle = "#475569";
-      ctx.strokeStyle = "#cbd5e1";
-      ctx.lineWidth = 2;
+      ctx.fillStyle = isFlashing ? "#64748b" : "#475569";
+      ctx.strokeStyle = isFlashing ? "#f8fafc" : "#cbd5e1";
+      ctx.lineWidth = isFlashing ? 2.5 : 2;
       ctx.beginPath();
       ctx.roundRect(left, top, blocker.width, blocker.height, 6);
       ctx.fill();
       ctx.stroke();
 
       // Subtle inner stripe so blocker stands out from targets
-      ctx.fillStyle = "#94a3b8";
+      ctx.fillStyle = isFlashing ? "#e2e8f0" : "#94a3b8";
       ctx.fillRect(left + 10, top + 3, Math.max(8, blocker.width - 20), 3);
       ctx.restore();
     }
@@ -1123,6 +1199,8 @@
 
         if (dx * dx + dy * dy <= proj.radius * proj.radius) {
           game.projectiles.splice(pi, 1);
+          blocker.flash = 0.16;
+          spawnParticles(proj.x, blocker.y + halfH, "#cbd5e1", 7);
           addCue(proj.x, blocker.y + halfH + 14, "Blocked!", "#cbd5e1");
           blocked = true;
           break;
@@ -1157,6 +1235,7 @@
             game.score += POINTS_PER_HIT;
             game.cleared += 1;
             const paint = PAINTS[target.color] || PAINTS.red;
+            spawnParticles(target.x, target.y, paint.fill, 12);
             addCue(target.x, target.y - 6, "+100", paint.fill);
             updateHud();
             if (game.cleared >= game.goal) {
@@ -1164,6 +1243,8 @@
               return;
             }
           } else {
+            target.wobble = 0.25;
+            spawnParticles(proj.x, proj.y, "#fca5a5", 6);
             addCue(proj.x, proj.y - 8, "Wrong color!", "#fca5a5");
           }
           break;
@@ -1207,6 +1288,7 @@
     resolveProjectileBlockerCollisions();
     resolveProjectileTargetCollisions();
     updateWaveBanner(dt);
+    updateFeedback(dt);
     updateCues(dt);
   }
 
@@ -1214,14 +1296,22 @@
     if (!game.ctx) {
       return;
     }
-    drawPlayfield(game.ctx);
-    drawLevelHint(game.ctx);
-    drawTargets(game.ctx);
-    drawBlockers(game.ctx);
-    drawProjectiles(game.ctx);
-    drawCannon(game.ctx);
-    drawWaveBanner(game.ctx);
-    drawCues(game.ctx);
+    const ctx = game.ctx;
+    ctx.save();
+    if (game.shakeTimer > 0) {
+      const mag = 4 * (game.shakeTimer / 0.22);
+      ctx.translate(Math.sin(game.elapsed * 75) * mag, Math.cos(game.elapsed * 60) * mag * 0.5);
+    }
+    drawPlayfield(ctx);
+    drawLevelHint(ctx);
+    drawTargets(ctx);
+    drawBlockers(ctx);
+    drawProjectiles(ctx);
+    drawCannon(ctx);
+    drawParticles(ctx);
+    drawWaveBanner(ctx);
+    drawCues(ctx);
+    ctx.restore();
   }
 
   function frame(timestamp) {
