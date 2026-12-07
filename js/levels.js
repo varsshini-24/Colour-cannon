@@ -263,6 +263,67 @@
         ],
         58
       )
+    },
+    {
+      id: 7,
+      name: "Paint Rush",
+      goal: 18,
+      timeLimit: 85,
+      hint: "",
+      description: "Handle a quicker target pace and mixed waves.",
+      blockers: [],
+      spawns: makeWaves(
+        [
+          {
+            cue: "Wave incoming",
+            targets: [
+              { lane: 0, color: "red" },
+              { delay: 1.25, lane: 2, color: "red" },
+              { delay: 1.25, lane: 4, color: "blue" },
+              { delay: 1.25, lane: 1, color: "blue" },
+              { delay: 1.25, lane: 3, color: "yellow" },
+              { delay: 1.25, lane: 2, color: "yellow" }
+            ]
+          },
+          {
+            cue: "Wave incoming",
+            breather: 2.6,
+            targets: [
+              { lane: 4, color: "red" },
+              { delay: 1.2, lane: 1, color: "yellow" },
+              { delay: 1.2, lane: 3, color: "blue" },
+              { delay: 1.2, lane: 0, color: "red" },
+              { delay: 1.2, lane: 2, color: "blue" },
+              { delay: 1.2, lane: 4, color: "yellow" }
+            ]
+          },
+          {
+            cue: "Wave incoming",
+            breather: 2.5,
+            targets: [
+              { lane: 1, color: "blue" },
+              { delay: 1.15, lane: 3, color: "red" },
+              { delay: 1.15, lane: 0, color: "yellow" },
+              { delay: 1.15, lane: 4, color: "blue" },
+              { delay: 1.15, lane: 2, color: "red" },
+              { delay: 1.15, lane: 1, color: "yellow" }
+            ]
+          },
+          {
+            cue: "Wave incoming",
+            breather: 2.5,
+            targets: [
+              { lane: 3, color: "yellow" },
+              { delay: 1.15, lane: 0, color: "blue" },
+              { delay: 1.15, lane: 2, color: "red" },
+              { delay: 1.15, lane: 4, color: "yellow" },
+              { delay: 1.15, lane: 1, color: "red" },
+              { delay: 1.15, lane: 3, color: "blue" }
+            ]
+          }
+        ],
+        64
+      )
     }
   ];
 
