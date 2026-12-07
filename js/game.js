@@ -62,6 +62,7 @@
     fireCooldown: 0,
     projectiles: [],
     targets: [],
+    cues: [],
     spawnTimer: 0.4,
     nextDemoIndex: 0,
     cannon: {
@@ -375,11 +376,84 @@
     }
   }
 
+  function addCue(x, y, text, color) {
+    game.cues.push({
+      x,
+      y,
+      text,
+      color: color || "#f8fafc",
+      life: 0.75,
+      maxLife: 0.75
+    });
+  }
+
+  function updateCues(dt) {
+    for (let i = game.cues.length - 1; i >= 0; i -= 1) {
+      const cue = game.cues[i];
+      cue.life -= dt;
+      cue.y -= 28 * dt;
+      if (cue.life <= 0) {
+        game.cues.splice(i, 1);
+      }
+    }
+  }
+
+  function drawCues(ctx) {
+    ctx.save();
+    ctx.font = "700 14px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    for (const cue of game.cues) {
+      const alpha = Math.max(0, Math.min(1, cue.life / cue.maxLife));
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = "#091022";
+      ctx.fillText(cue.text, cue.x + 1, cue.y + 1);
+      ctx.fillStyle = cue.color;
+      ctx.fillText(cue.text, cue.x, cue.y);
+    }
+    ctx.restore();
+  }
+
+  function resolveProjectileTargetCollisions() {
+    for (let pi = game.projectiles.length - 1; pi >= 0; pi -= 1) {
+      const proj = game.projectiles[pi];
+      let hitHandled = false;
+
+      for (let ti = game.targets.length - 1; ti >= 0; ti -= 1) {
+        const target = game.targets[ti];
+        if (target.y + target.radius < 0) {
+          continue;
+        }
+        const dx = proj.x - target.x;
+        const dy = proj.y - target.y;
+        const hitDist = proj.radius + target.radius;
+        if (dx * dx + dy * dy <= hitDist * hitDist) {
+          game.projectiles.splice(pi, 1);
+          hitHandled = true;
+
+          if (proj.color === target.color) {
+            game.targets.splice(ti, 1);
+            const paint = PAINTS[target.color] || PAINTS.red;
+            addCue(target.x, target.y - 6, "+100", paint.fill);
+          } else {
+            addCue(proj.x, proj.y - 8, "Wrong color!", "#fca5a5");
+          }
+          break;
+        }
+      }
+
+      if (hitHandled) {
+        continue;
+      }
+    }
+  }
+
   function update(dt) {
     game.elapsed += dt;
     updateCannon(dt);
     updateProjectiles(dt);
     updateTargets(dt);
+    resolveProjectileTargetCollisions();
+    updateCues(dt);
   }
 
   function render() {
@@ -390,6 +464,7 @@
     drawTargets(game.ctx);
     drawProjectiles(game.ctx);
     drawCannon(game.ctx);
+    drawCues(game.ctx);
   }
 
   function frame(timestamp) {
@@ -438,6 +513,7 @@
     selectPaint,
     fireProjectile,
     spawnTarget,
+    resolveProjectileTargetCollisions,
     drawPaintShape
   };
 })(window);
