@@ -51,6 +51,8 @@
   const FIRE_COOLDOWN_SECONDS = 0.24;
   const PROJECTILE_SPEED = 640;
   const TARGET_RADIUS = 22;
+  const STARTING_LIVES = 3;
+  const POINTS_PER_HIT = 100;
 
   const game = {
     canvas: null,
@@ -58,6 +60,10 @@
     lastTimestamp: 0,
     rafId: null,
     elapsed: 0,
+    score: 0,
+    lives: STARTING_LIVES,
+    cleared: 0,
+    goal: 8,
     selectedPaint: "red",
     fireCooldown: 0,
     projectiles: [],
@@ -153,15 +159,27 @@
     ctx.restore();
   }
 
+  function updateHud() {
+    const elScore = document.getElementById("hud-score");
+    const elLives = document.getElementById("hud-lives");
+    const elCleared = document.getElementById("hud-cleared");
+    const elPaint = document.getElementById("hud-paint");
+
+    if (elScore) elScore.textContent = "Score: " + game.score;
+    if (elLives) elLives.textContent = "Lives: " + game.lives;
+    if (elCleared) elCleared.textContent = "Cleared: " + game.cleared + " / " + game.goal;
+    if (elPaint) {
+      const paint = PAINTS[game.selectedPaint] || PAINTS.red;
+      elPaint.textContent = "Paint: " + paint.label;
+    }
+  }
+
   function selectPaint(paintKey) {
     if (!PAINTS[paintKey]) {
       return;
     }
     game.selectedPaint = paintKey;
-    const hudPaint = document.getElementById("hud-paint");
-    if (hudPaint) {
-      hudPaint.textContent = "Paint: " + PAINTS[paintKey].label;
-    }
+    updateHud();
   }
 
   function drawCannon(ctx) {
@@ -350,8 +368,11 @@
     for (let i = game.targets.length - 1; i >= 0; i -= 1) {
       const target = game.targets[i];
       target.y += target.speed * dt;
-      if (target.y - target.radius > PLAYFIELD.height) {
+      if (target.y + target.radius * 0.5 >= PLAYFIELD.dangerLineY) {
         game.targets.splice(i, 1);
+        game.lives = Math.max(0, game.lives - 1);
+        addCue(target.x, PLAYFIELD.dangerLineY - 12, "-1 Life", "#f87171");
+        updateHud();
       }
     }
   }
@@ -432,8 +453,11 @@
 
           if (proj.color === target.color) {
             game.targets.splice(ti, 1);
+            game.score += POINTS_PER_HIT;
+            game.cleared += 1;
             const paint = PAINTS[target.color] || PAINTS.red;
             addCue(target.x, target.y - 6, "+100", paint.fill);
+            updateHud();
           } else {
             addCue(proj.x, proj.y - 8, "Wrong color!", "#fca5a5");
           }
@@ -499,6 +523,7 @@
     global.addEventListener("keyup", handleKeyUp);
 
     selectPaint("red");
+    updateHud();
     render();
     game.rafId = global.requestAnimationFrame(frame);
   }
