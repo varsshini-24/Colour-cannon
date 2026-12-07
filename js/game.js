@@ -73,6 +73,7 @@
     fireCooldown: 0,
     projectiles: [],
     targets: [],
+    blockers: [],
     cues: [],
     spawnQueue: [],
     spawnCursor: 0,
@@ -398,6 +399,19 @@
     game.fireCooldown = 0;
     game.projectiles = [];
     game.targets = [];
+    game.blockers = Array.isArray(level.blockers)
+      ? level.blockers.map(function (b) {
+          return {
+            x: b.x,
+            y: b.y,
+            width: b.width,
+            height: b.height || 16,
+            minX: b.minX,
+            maxX: b.maxX,
+            speed: b.speed
+          };
+        })
+      : [];
     game.cues = [];
     game.spawnQueue = Array.isArray(level.spawns) ? level.spawns.slice() : [];
     game.spawnCursor = 0;
@@ -597,6 +611,70 @@
     ctx.restore();
   }
 
+  function updateBlockers(dt) {
+    for (const blocker of game.blockers) {
+      blocker.x += blocker.speed * dt;
+      if (blocker.x <= blocker.minX) {
+        blocker.x = blocker.minX;
+        blocker.speed = Math.abs(blocker.speed);
+      } else if (blocker.x >= blocker.maxX) {
+        blocker.x = blocker.maxX;
+        blocker.speed = -Math.abs(blocker.speed);
+      }
+    }
+  }
+
+  function drawBlockers(ctx) {
+    for (const blocker of game.blockers) {
+      const left = blocker.x - blocker.width / 2;
+      const top = blocker.y - blocker.height / 2;
+
+      ctx.save();
+      ctx.fillStyle = "#475569";
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(left, top, blocker.width, blocker.height, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Subtle inner stripe so blocker stands out from targets
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillRect(left + 10, top + 3, Math.max(8, blocker.width - 20), 3);
+      ctx.restore();
+    }
+  }
+
+  function resolveProjectileBlockerCollisions() {
+    if (game.blockers.length === 0) {
+      return;
+    }
+    for (let pi = game.projectiles.length - 1; pi >= 0; pi -= 1) {
+      const proj = game.projectiles[pi];
+      let blocked = false;
+
+      for (const blocker of game.blockers) {
+        const halfW = blocker.width / 2;
+        const halfH = blocker.height / 2;
+        const closestX = Math.max(blocker.x - halfW, Math.min(proj.x, blocker.x + halfW));
+        const closestY = Math.max(blocker.y - halfH, Math.min(proj.y, blocker.y + halfH));
+        const dx = proj.x - closestX;
+        const dy = proj.y - closestY;
+
+        if (dx * dx + dy * dy <= proj.radius * proj.radius) {
+          game.projectiles.splice(pi, 1);
+          addCue(proj.x, blocker.y + halfH + 14, "Blocked!", "#cbd5e1");
+          blocked = true;
+          break;
+        }
+      }
+
+      if (blocked) {
+        continue;
+      }
+    }
+  }
+
   function resolveProjectileTargetCollisions() {
     for (let pi = game.projectiles.length - 1; pi >= 0; pi -= 1) {
       const proj = game.projectiles[pi];
@@ -663,8 +741,10 @@
       return;
     }
     updateCannon(dt);
+    updateBlockers(dt);
     updateProjectiles(dt);
     updateTargets(dt);
+    resolveProjectileBlockerCollisions();
     resolveProjectileTargetCollisions();
     updateCues(dt);
   }
@@ -675,6 +755,7 @@
     }
     drawPlayfield(game.ctx);
     drawTargets(game.ctx);
+    drawBlockers(game.ctx);
     drawProjectiles(game.ctx);
     drawCannon(game.ctx);
     drawCues(game.ctx);
@@ -726,6 +807,8 @@
     selectPaint,
     fireProjectile,
     spawnTarget,
+    updateBlockers,
+    resolveProjectileBlockerCollisions,
     resolveProjectileTargetCollisions,
     startLevel,
     restartLevel,
