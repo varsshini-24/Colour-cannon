@@ -60,8 +60,9 @@
     lastTimestamp: 0,
     rafId: null,
     elapsed: 0,
-    status: "playing",
+    status: "menu",
     endReason: "",
+    unlockedLevel: 1,
     currentLevelIndex: 0,
     currentLevel: null,
     score: 0,
@@ -295,6 +296,48 @@
     }
   }
 
+  function createPaintLegend() {
+    const legend = document.createElement("div");
+    legend.className = "paint-legend";
+    for (const key of PAINT_ORDER) {
+      const paint = PAINTS[key];
+      const pill = document.createElement("span");
+      pill.className = "paint-pill";
+
+      const icon = document.createElement("span");
+      icon.className = "shape-icon shape-icon--" + paint.shape;
+      icon.setAttribute("aria-hidden", "true");
+
+      const text = document.createElement("span");
+      text.textContent = paint.hotkey + ": " + paint.label;
+
+      pill.appendChild(icon);
+      pill.appendChild(text);
+      legend.appendChild(pill);
+    }
+    return legend;
+  }
+
+  function showMenu() {
+    game.status = "menu";
+    game.endReason = "";
+    game.input.left = false;
+    game.input.right = false;
+    game.input.fire = false;
+    updateHud();
+    renderOverlay();
+  }
+
+  function showLevelSelect() {
+    game.status = "level_select";
+    renderOverlay();
+  }
+
+  function showHowToPlay() {
+    game.status = "how_to_play";
+    renderOverlay();
+  }
+
   function renderOverlay() {
     const overlay = document.getElementById("overlay-layer");
     if (!overlay) {
@@ -315,6 +358,52 @@
     const desc = document.createElement("p");
     const actions = document.createElement("div");
     actions.className = "overlay-actions";
+
+    if (game.status === "menu") {
+      const eyebrow = document.createElement("p");
+      eyebrow.className = "menu-eyebrow";
+      eyebrow.textContent = "8-Level Arcade Campaign";
+      card.appendChild(eyebrow);
+
+      title.textContent = "Color Cannon";
+      desc.textContent =
+        "Aim upward, match colors and shapes, and protect the danger line.";
+
+      card.appendChild(title);
+      card.appendChild(desc);
+      card.appendChild(createPaintLegend());
+
+      actions.className = "menu-actions";
+
+      const playBtn = document.createElement("button");
+      playBtn.type = "button";
+      playBtn.className = "btn btn-primary";
+      playBtn.textContent = game.unlockedLevel > 1 ? "Continue (Level " + game.unlockedLevel + ")" : "Play";
+      playBtn.addEventListener("click", function () {
+        const targetIndex = Math.max(0, (game.unlockedLevel || 1) - 1);
+        startLevel(targetIndex);
+      });
+      actions.appendChild(playBtn);
+
+      const levelSelectBtn = document.createElement("button");
+      levelSelectBtn.type = "button";
+      levelSelectBtn.className = "btn";
+      levelSelectBtn.textContent = "Level Select";
+      levelSelectBtn.addEventListener("click", showLevelSelect);
+      actions.appendChild(levelSelectBtn);
+
+      const howBtn = document.createElement("button");
+      howBtn.type = "button";
+      howBtn.className = "btn";
+      howBtn.textContent = "How to Play";
+      howBtn.addEventListener("click", showHowToPlay);
+      actions.appendChild(howBtn);
+
+      card.appendChild(actions);
+      overlay.innerHTML = "";
+      overlay.appendChild(card);
+      return;
+    }
 
     if (game.status === "won") {
       const levels = getLevels();
@@ -340,6 +429,13 @@
       replayBtn.textContent = "Replay";
       replayBtn.addEventListener("click", restartLevel);
       actions.appendChild(replayBtn);
+
+      const menuBtn = document.createElement("button");
+      menuBtn.type = "button";
+      menuBtn.className = "btn";
+      menuBtn.textContent = "Main Menu";
+      menuBtn.addEventListener("click", showMenu);
+      actions.appendChild(menuBtn);
     } else if (game.status === "campaign_complete") {
       title.textContent = "Campaign Complete!";
       desc.textContent =
@@ -354,12 +450,12 @@
       });
       actions.appendChild(restartAllBtn);
 
-      const replayLastBtn = document.createElement("button");
-      replayLastBtn.type = "button";
-      replayLastBtn.className = "btn";
-      replayLastBtn.textContent = "Replay Level 8";
-      replayLastBtn.addEventListener("click", restartLevel);
-      actions.appendChild(replayLastBtn);
+      const menuBtn = document.createElement("button");
+      menuBtn.type = "button";
+      menuBtn.className = "btn";
+      menuBtn.textContent = "Main Menu";
+      menuBtn.addEventListener("click", showMenu);
+      actions.appendChild(menuBtn);
     } else if (game.status === "lost") {
       title.textContent = "Try Again";
       desc.textContent =
@@ -371,6 +467,23 @@
       retryBtn.textContent = "Retry";
       retryBtn.addEventListener("click", restartLevel);
       actions.appendChild(retryBtn);
+
+      const menuBtn = document.createElement("button");
+      menuBtn.type = "button";
+      menuBtn.className = "btn";
+      menuBtn.textContent = "Main Menu";
+      menuBtn.addEventListener("click", showMenu);
+      actions.appendChild(menuBtn);
+    } else {
+      title.textContent = game.status === "level_select" ? "Level Select" : "How to Play";
+      desc.textContent = "Coming up next.";
+
+      const backBtn = document.createElement("button");
+      backBtn.type = "button";
+      backBtn.className = "btn btn-primary";
+      backBtn.textContent = "Back";
+      backBtn.addEventListener("click", showMenu);
+      actions.appendChild(backBtn);
     }
 
     card.appendChild(title);
@@ -893,7 +1006,7 @@
     global.addEventListener("keydown", handleKeyDown);
     global.addEventListener("keyup", handleKeyUp);
 
-    startLevel(0);
+    showMenu();
     render();
     game.rafId = global.requestAnimationFrame(frame);
   }
@@ -914,6 +1027,9 @@
     resolveProjectileTargetCollisions,
     startLevel,
     restartLevel,
+    showMenu,
+    showLevelSelect,
+    showHowToPlay,
     updateTimer,
     winLevel,
     loseLevel,
