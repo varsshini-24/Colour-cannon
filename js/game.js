@@ -58,6 +58,7 @@
   const game = {
     canvas: null,
     ctx: null,
+    audioCtx: null,
     lastTimestamp: 0,
     rafId: null,
     elapsed: 0,
@@ -255,6 +256,90 @@
     }
   }
 
+  function getAudioContext() {
+    if (game.muted) {
+      return null;
+    }
+    try {
+      const AudioCtor = global.AudioContext || global.webkitAudioContext;
+      if (!AudioCtor) {
+        return null;
+      }
+      if (!game.audioCtx) {
+        game.audioCtx = new AudioCtor();
+      }
+      if (game.audioCtx.state === "suspended") {
+        game.audioCtx.resume();
+      }
+      return game.audioCtx;
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  function playTone(startFreq, endFreq, duration, waveType, volume, delay) {
+    const ctx = getAudioContext();
+    if (!ctx) {
+      return;
+    }
+    try {
+      const now = ctx.currentTime + (delay || 0);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = waveType || "sine";
+      osc.frequency.setValueAtTime(startFreq, now);
+      if (endFreq && endFreq !== startFreq) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
+      }
+
+      const vol = volume != null ? volume : 0.08;
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    } catch (_err) {
+      // Ignore audio failures in restricted environments
+    }
+  }
+
+  function playSound(effect) {
+    if (game.muted) {
+      return;
+    }
+    if (effect === "shoot") {
+      playTone(420, 640, 0.06, "triangle", 0.06);
+    } else if (effect === "match") {
+      playTone(520, 780, 0.11, "sine", 0.09);
+    } else if (effect === "wrong") {
+      playTone(220, 145, 0.12, "sawtooth", 0.06);
+    } else if (effect === "block") {
+      playTone(300, 175, 0.07, "square", 0.05);
+    } else if (effect === "life_lost") {
+      playTone(250, 110, 0.24, "sawtooth", 0.08);
+    } else if (effect === "wave") {
+      playTone(640, 860, 0.13, "sine", 0.06);
+    } else if (effect === "win") {
+      playTone(523, 523, 0.1, "triangle", 0.08, 0);
+      playTone(659, 659, 0.1, "triangle", 0.08, 0.1);
+      playTone(784, 880, 0.18, "triangle", 0.09, 0.2);
+    } else if (effect === "lose") {
+      playTone(330, 220, 0.14, "sawtooth", 0.07, 0);
+      playTone(220, 140, 0.22, "sawtooth", 0.07, 0.14);
+    }
+  }
+
+  function toggleMute() {
+    game.muted = !game.muted;
+    saveProgress();
+    updateHud();
+    if (!game.muted) {
+      playSound("wave");
+    }
+  }
+
   function updateHud() {
     const elLevel = document.getElementById("hud-level");
     const elScore = document.getElementById("hud-score");
@@ -318,6 +403,12 @@
       btn.classList.toggle("touch-paint--active", active);
       btn.setAttribute("aria-pressed", active ? "true" : "false");
     });
+
+    const btnMute = document.getElementById("btn-mute");
+    if (btnMute) {
+      btnMute.textContent = game.muted ? "Sound: Off" : "Sound: On";
+      btnMute.setAttribute("aria-pressed", game.muted ? "true" : "false");
+    }
   }
 
   function selectPaint(paintKey) {
@@ -829,6 +920,7 @@
     const isFinalLevel = levels.length > 0 && game.currentLevelIndex >= levels.length - 1;
     game.status = isFinalLevel ? "campaign_complete" : "won";
     game.endReason = "";
+    playSound("win");
     clearInputs();
     updateHud();
     renderOverlay();
@@ -840,6 +932,7 @@
     }
     game.status = "lost";
     game.endReason = reason || "Out of lives!";
+    playSound("lose");
     clearInputs();
     updateHud();
     renderOverlay();
@@ -917,6 +1010,7 @@
       color: game.selectedPaint
     });
     game.fireCooldown = FIRE_COOLDOWN_SECONDS;
+    playSound("shoot");
     return true;
   }
 
@@ -1017,6 +1111,7 @@
       life: 1.9,
       maxLife: 1.9
     };
+    playSound("wave");
   }
 
   function updateWaveBanner(dt) {
@@ -1124,6 +1219,7 @@
         game.lives = Math.max(0, game.lives - 1);
         game.dangerFlash = 0.45;
         game.shakeTimer = 0.22;
+        playSound("life_lost");
         spawnParticles(target.x, PLAYFIELD.dangerLineY, "#ef4444", 10);
         addCue(target.x, PLAYFIELD.dangerLineY - 12, "-1 Life", "#f87171");
         updateHud();
@@ -1300,6 +1396,7 @@
         if (dx * dx + dy * dy <= proj.radius * proj.radius) {
           game.projectiles.splice(pi, 1);
           blocker.flash = 0.16;
+          playSound("block");
           spawnParticles(proj.x, blocker.y + halfH, "#cbd5e1", 7);
           addCue(proj.x, blocker.y + halfH + 14, "Blocked!", "#cbd5e1");
           blocked = true;
@@ -1335,6 +1432,7 @@
             game.score += POINTS_PER_HIT;
             game.cleared += 1;
             const paint = PAINTS[target.color] || PAINTS.red;
+            playSound("match");
             spawnParticles(target.x, target.y, paint.fill, 12);
             addCue(target.x, target.y - 6, "+100", paint.fill);
             updateHud();
@@ -1344,6 +1442,7 @@
             }
           } else {
             target.wobble = 0.25;
+            playSound("wrong");
             spawnParticles(proj.x, proj.y, "#fca5a5", 6);
             addCue(proj.x, proj.y - 8, "Wrong color!", "#fca5a5");
           }
@@ -1544,6 +1643,11 @@
       btnPause.addEventListener("click", togglePause);
     }
 
+    const btnMute = document.getElementById("btn-mute");
+    if (btnMute) {
+      btnMute.addEventListener("click", toggleMute);
+    }
+
     setupTouchControls();
     loadProgress();
     showMenu();
@@ -1571,6 +1675,8 @@
     pauseGame,
     resumeGame,
     togglePause,
+    toggleMute,
+    playSound,
     clearInputs,
     showMenu,
     showLevelSelect,
