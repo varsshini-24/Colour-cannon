@@ -105,6 +105,46 @@
         ],
         56
       )
+    },
+    {
+      id: 4,
+      name: "Double Lane",
+      goal: 14,
+      timeLimit: 70,
+      hint: "",
+      description: "Handle staggered pairs arriving in two lanes.",
+      blockers: [],
+      spawns: makeSequence(
+        [
+          { delay: 0.6, lane: 1, color: "red" },
+          { delay: 1.0, lane: 3, color: "red" },
+
+          { delay: 2.5, lane: 0, color: "blue" },
+          { delay: 1.0, lane: 2, color: "yellow" },
+
+          { delay: 2.5, lane: 2, color: "yellow" },
+          { delay: 1.0, lane: 4, color: "blue" },
+
+          { delay: 2.5, lane: 1, color: "red" },
+          { delay: 1.0, lane: 4, color: "yellow" },
+
+          { delay: 2.5, lane: 0, color: "blue" },
+          { delay: 1.0, lane: 3, color: "red" },
+
+          { delay: 2.5, lane: 1, color: "yellow" },
+          { delay: 1.0, lane: 3, color: "blue" },
+
+          { delay: 2.4, lane: 2, color: "red" },
+          { delay: 1.0, lane: 4, color: "yellow" },
+
+          { delay: 2.4, lane: 0, color: "yellow" },
+          { delay: 1.0, lane: 2, color: "blue" },
+
+          { delay: 2.4, lane: 1, color: "red" },
+          { delay: 1.0, lane: 4, color: "red" }
+        ],
+        56
+      )
     }
   ];
 
